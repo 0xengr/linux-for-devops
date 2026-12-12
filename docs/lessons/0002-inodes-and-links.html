@@ -166,58 +166,8 @@ cat soft.txt    # fails: the target name is gone</code></pre>
         </div>
 
         <figure class="diagram">
-          <svg class="diagram-svg" viewBox="0 0 1000 440" role="img" aria-labelledby="inode-title inode-desc">
-            <title id="inode-title">Hard links and symbolic links</title>
-            <desc id="inode-desc">Two directory names point to one inode and one set of data blocks. A symbolic link has its own inode and stores a target path.</desc>
-            <defs>
-              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path class="arrow-head" d="M0 0 L10 5 L0 10 z"/>
-              </marker>
-            </defs>
-
-            <text class="column-title" x="140" y="35" text-anchor="middle">Directory names</text>
-            <text class="column-title" x="500" y="35" text-anchor="middle">Inodes</text>
-            <text class="column-title" x="855" y="35" text-anchor="middle">Data</text>
-
-            <rect class="name-box" x="40" y="80" width="200" height="58" rx="8"/>
-            <text class="label-mono" x="54" y="103">original.txt</text>
-            <text class="sub" x="54" y="122">a name in the directory</text>
-
-            <rect class="name-box" x="40" y="170" width="200" height="58" rx="8"/>
-            <text class="label-mono" x="54" y="193">hard.txt</text>
-            <text class="sub" x="54" y="212">another name for the same inode</text>
-
-            <rect class="name-box" x="40" y="275" width="200" height="58" rx="8"/>
-            <text class="label-mono" x="54" y="298">soft.txt</text>
-            <text class="sub" x="54" y="317">a symbolic link</text>
-
-            <rect class="inode-box" x="380" y="95" width="240" height="120" rx="8"/>
-            <text class="label-mono" x="400" y="123">inode 1042</text>
-            <text class="sub" x="400" y="145">type: regular file</text>
-            <text class="sub" x="400" y="163">links: 2</text>
-            <text class="sub" x="400" y="181">size: 12 bytes</text>
-
-            <rect class="inode-box" x="380" y="270" width="240" height="100" rx="8"/>
-            <text class="label-mono" x="400" y="298">inode 2087</text>
-            <text class="sub" x="400" y="320">type: symbolic link</text>
-            <text class="sub" x="400" y="338">target: original.txt</text>
-
-            <rect class="data-box" x="760" y="105" width="200" height="100" rx="8"/>
-            <text class="label" x="780" y="140">data blocks</text>
-            <text class="label-mono" x="780" y="166">hello links</text>
-
-            <path class="arrow-line" d="M240 109 H300 V140 H380" marker-end="url(#arrow)"/>
-            <path class="arrow-line" d="M240 199 H300 V180 H380" marker-end="url(#arrow)"/>
-            <path class="arrow-line" d="M240 304 H300 V320 H380" marker-end="url(#arrow)"/>
-            <path class="arrow-line" d="M620 155 H760" marker-end="url(#arrow)"/>
-
-            <rect class="data-box" x="680" y="285" width="280" height="64" rx="8"/>
-            <text class="label-mono" x="700" y="310">target path: original.txt</text>
-            <text class="sub" x="700" y="330">the name is resolved again</text>
-            <path class="arrow-line dashed" d="M620 320 H680" marker-end="url(#arrow)"/>
-
-            <text class="sub" x="500" y="410" text-anchor="middle">Hard links share one inode. A symbolic link has its own inode and stores a path.</text>
-          </svg>
+          <div class="mermaid" data-diagram="inodes-links" role="img" aria-label="Two hard-linked directory names point to one inode and one set of data blocks. A symbolic link has its own inode and stores a target path."></div>
+          <noscript><p class="small muted">This diagram needs JavaScript. It shows two names, original.txt and hard.txt, sharing inode 1042 and one set of data. soft.txt is a symbolic link with its own inode and a target path.</p></noscript>
           <figcaption>The two hard-linked names point to the same inode and the same data. The symbolic link has its own inode. It stores a target path, so deleting the target name breaks the link.</figcaption>
         </figure>
 
@@ -310,5 +260,6 @@ cat soft.txt    # fails: the target name is gone</code></pre>
   </footer>
 
   <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
 </body>
 </html>

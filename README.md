@@ -57,7 +57,7 @@ docs/                  GitHub Pages site
   lessons/             Short lessons
   labs/                Terminal labs and challenges
   reference/           Printable cheat sheets and glossary
-  assets/              Shared CSS, JavaScript, and SVG diagrams
+  assets/              Shared CSS, JavaScript, and Mermaid diagrams
   handbook.html        Compact handbook
 MISSION.md             Why this course exists
 RESOURCES.md           Trusted sources and communities

@@ -7,6 +7,7 @@ Last updated: 2026-12-12
 - **Day 1:** built and published. Three lessons and one lab.
 - **Day 1 learner lab:** waiting for the learner’s output.
 - **Day 2:** not started. Build only after the learner asks.
+- **Diagrams:** switched from inline SVG to colorful Mermaid diagrams that re-render for light and dark themes.
 
 ## Lesson status
 

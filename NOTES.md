@@ -15,7 +15,8 @@
 - Use plain HTML, CSS, and JavaScript. No build step.
 - Default theme follows the operating system. A button switches light and dark.
 - Use Geist Sans for text and Geist Mono for commands.
-- Use inline SVG diagrams. The connected tldraw MCP has no SVG export, so SVGs are hand-authored and theme-aware.
+- Use colorful Mermaid diagrams rendered in the browser. Re-render every diagram when the light/dark theme changes. Keep font sizes large and allow horizontal scrolling on small screens.
+- Mermaid bakes colors into the SVG, so the page must call `mermaid.initialize` again on a theme change. The shared renderer lives in `docs/assets/diagrams.js`.
 - Every lesson has a source link, a lab, and a short retrieval quiz.
 - Every day has a reference page. The glossary is shared across the course.
 - The course must work on Ubuntu EC2 and on any local Ubuntu VM. Fedora steps are optional.

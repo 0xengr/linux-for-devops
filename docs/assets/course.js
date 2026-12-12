@@ -39,6 +39,12 @@
     themeButton.setAttribute("aria-label", "Switch to " + (theme === "dark" ? "light" : "dark") + " theme");
   }
 
+  function announceTheme() {
+    document.dispatchEvent(new CustomEvent("course:themechange", {
+      detail: { theme: activeTheme() }
+    }));
+  }
+
   if (themeButton) {
     updateThemeButton();
 
@@ -51,11 +57,15 @@
         /* The theme still changes for this page. */
       }
       updateThemeButton();
+      announceTheme();
     });
 
     if (media && media.addEventListener) {
       media.addEventListener("change", function () {
-        if (!storedTheme()) updateThemeButton();
+        if (!storedTheme()) {
+          updateThemeButton();
+          announceTheme();
+        }
       });
     }
   }

@@ -700,19 +700,42 @@ hr {
 /* Diagrams */
 
 .diagram {
-  margin: 28px 0;
-  padding: 16px;
+  width: min(1000px, calc(100vw - 48px));
+  margin: 30px 0 30px 50%;
+  padding: 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-subtle);
-  overflow-x: auto;
+  transform: translateX(-50%);
 }
 
-.diagram svg {
+.diagram .mermaid {
+  display: block;
+  min-height: 120px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.diagram .mermaid svg {
   display: block;
   width: 100%;
-  min-width: 680px;
+  max-width: 100%;
+  min-width: 820px;
   height: auto;
+  margin: 0 auto;
+}
+
+.diagram .mermaid text,
+.diagram .mermaid .nodeLabel,
+.diagram .mermaid .edgeLabel,
+.diagram .mermaid .cluster-label {
+  font-family: var(--font-sans) !important;
+}
+
+.diagram-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
 }
 
 .diagram figcaption {
@@ -720,118 +743,6 @@ hr {
   color: var(--muted);
   font-size: 0.88rem;
   line-height: 1.5;
-}
-
-.diagram-svg .box {
-  fill: var(--panel);
-  stroke: var(--border);
-  stroke-width: 1.2;
-}
-
-.diagram-svg .box-strong {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-}
-
-.diagram-svg .root-box {
-  fill: var(--accent);
-  stroke: var(--accent);
-}
-
-.diagram-svg .line {
-  fill: none;
-  stroke: var(--border-strong);
-  stroke-width: 1.4;
-}
-
-.diagram-svg .arrow-line {
-  fill: none;
-  stroke: var(--border-strong);
-  stroke-width: 1.5;
-}
-
-.diagram-svg .arrow-head {
-  fill: var(--border-strong);
-}
-
-.diagram-svg .dashed {
-  stroke-dasharray: 5 5;
-}
-
-.diagram-svg .name-box {
-  fill: var(--bg);
-  stroke: var(--border);
-  stroke-width: 1.2;
-}
-
-.diagram-svg .inode-box {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 1.2;
-}
-
-.diagram-svg .data-box {
-  fill: var(--panel);
-  stroke: var(--border-strong);
-  stroke-width: 1.2;
-}
-
-.diagram-svg .group-box {
-  fill: none;
-  stroke: var(--border);
-  stroke-width: 1.2;
-  stroke-dasharray: 5 5;
-}
-
-.diagram-svg .group-label {
-  fill: var(--muted);
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.diagram-svg .label {
-  fill: var(--text);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.diagram-svg .label-mono {
-  fill: var(--text);
-  font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.diagram-svg .sub {
-  fill: var(--muted);
-  font-family: var(--font-sans);
-  font-size: 11px;
-}
-
-.diagram-svg .root-label {
-  fill: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.diagram-svg .root-sub {
-  fill: rgba(255, 255, 255, 0.78);
-  font-family: var(--font-sans);
-  font-size: 11px;
-}
-
-.diagram-svg .column-title {
-  fill: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* Tables */
@@ -1314,15 +1225,19 @@ kbd {
   }
 
   .diagram {
-    margin-left: -18px;
-    margin-right: -18px;
+    width: calc(100vw - 36px);
+    padding: 14px 0;
     border-left: 0;
     border-right: 0;
     border-radius: 0;
   }
 
-  .diagram svg {
-    min-width: 720px;
+  .diagram .mermaid svg {
+    min-width: 860px;
+  }
+
+  .diagram figcaption {
+    padding: 0 18px;
   }
 
   .quiz {
@@ -1415,7 +1330,19 @@ kbd {
     text-decoration: underline;
   }
 
-  .diagram svg {
+  .diagram {
+    width: auto;
+    margin: 20px 0;
+    transform: none;
+  }
+
+  .diagram .mermaid {
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .diagram .mermaid svg {
+    width: 100%;
     min-width: 0;
   }
 }

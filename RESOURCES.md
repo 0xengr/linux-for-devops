@@ -20,6 +20,8 @@
   Official Bash reference. Use for: variables, tests, loops, redirection, and exit codes.
 - [Linux Foundation](https://www.linuxfoundation.org/)
   Neutral Linux learning material. Use for: conceptual gaps and course-neutral explanations.
+- [Mermaid documentation](https://mermaid.js.org/intro/)
+  Diagram syntax and theming. Use for: course diagrams, theme variables, and flowchart layout.
 
 ## Wisdom (Communities)
 
