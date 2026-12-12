@@ -54,7 +54,7 @@
         </div>
         <span class="eyebrow">Reference</span>
         <h1>Filesystem quick reference</h1>
-        <p class="lead">Keep this page open while you work. It covers paths, the top-level tree, navigation, and the mistakes that cause most “file not found” problems.</p>
+        <p class="lead">Keep this page open while you work. It covers paths, the top-level tree, inodes and links, mounts, and the mistakes that cause most “file not found” problems.</p>
         <div class="meta-row">
           <span>Quick lookup</span>
           <span>Print friendly</span>
@@ -125,6 +125,58 @@
           </table>
         </div>
 
+        <h2 id="inodes">Inodes and links</h2>
+        <p>An <strong>inode</strong> is the filesystem record behind a file name. It stores metadata and points to the data. The name lives in a directory.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Term</th><th>Meaning</th><th>What to remember</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Inode</strong></td><td>The record for a file: type, owner, permissions, size, timestamps, link count, data block pointers.</td><td>It does not store the name.</td></tr>
+              <tr><td><strong>Hard link</strong></td><td>Another directory name for the same inode.</td><td>Same data. Link count goes up. Cannot cross filesystems.</td></tr>
+              <tr><td><strong>Symbolic link</strong></td><td>A small file with its own inode that stores a target path.</td><td>Can cross filesystems. Breaks if the target name is removed.</td></tr>
+              <tr><td><strong>Link count</strong></td><td>The number of directory names that point to an inode.</td><td>Data is removed at zero, unless a process still has the file open.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>What is the inode and link count?</td><td><code>ls -li</code></td><td><code>ls -li file.txt</code></td></tr>
+              <tr><td>Show full metadata</td><td><code>stat</code></td><td><code>stat file.txt</code></td></tr>
+              <tr><td>Create a hard link</td><td><code>ln</code></td><td><code>ln original.txt hard.txt</code></td></tr>
+              <tr><td>Create a symbolic link</td><td><code>ln -s</code></td><td><code>ln -s /opt/app/current app-link</code></td></tr>
+              <tr><td>Show a symlink target</td><td><code>readlink</code></td><td><code>readlink app-link</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="mounts">Mounts and space</h2>
+        <p>A <strong>mount point</strong> is a directory where another filesystem is attached. Linux can have many filesystems in one tree.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Which filesystem holds this path?</td><td><code>findmnt -T</code></td><td><code>findmnt -T /var/log</code></td></tr>
+              <tr><td>Show the mount tree</td><td><code>findmnt</code></td><td><code>findmnt /</code></td></tr>
+              <tr><td>Show space per filesystem</td><td><code>df -h</code></td><td><code>df -h /var</code></td></tr>
+              <tr><td>Show inode use per filesystem</td><td><code>df -i</code></td><td><code>df -i /</code></td></tr>
+              <tr><td>Show space used by a directory</td><td><code>du -sh</code></td><td><code>du -sh /var/log</code></td></tr>
+              <tr><td>Raw mount table</td><td><code>/proc/mounts</code></td><td><code>cat /proc/mounts</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <span class="callout-title">df and du can disagree</span>
+          <p><code>df</code> asks the filesystem. <code>du</code> walks visible files. A deleted file held open by a process uses disk but is invisible to <code>du</code>. Permission errors can also hide files from <code>du</code>.</p>
+        </div>
+
         <h2 id="evidence">Find the right evidence</h2>
         <div class="grid grid-2">
           <div class="card">
@@ -150,7 +202,10 @@
           <li><strong>Confusing <code>/root</code> with <code>/</code>.</strong> <code>/root</code> is the admin user’s home. <code>/</code> is the whole tree.</li>
           <li><strong>Using a relative path in a service.</strong> The service may not start in the directory you expect.</li>
           <li><strong>Thinking <code>/proc</code> is on disk.</strong> It is virtual. The kernel generates it.</li>
-          <li><strong>Deleting a symlink and expecting the target to disappear.</strong> Lesson 2 covers this in detail.</li>
+          <li><strong>Deleting a symlink and expecting the target to disappear.</strong> A symlink is its own file. Removing it does not remove the target.</li>
+          <li><strong>Deleting the target and expecting the symlink to work.</strong> The link becomes broken. The name stays, but it points to nothing.</li>
+          <li><strong>Thinking <code>df</code> and <code>du</code> must match.</strong> They answer different questions. Deleted open files and permission errors cause gaps.</li>
+          <li><strong>Mounting over a non-empty directory.</strong> The old contents are hidden until you unmount. Use an empty mount point.</li>
           <li><strong>Running <code>find /</code> without limits.</strong> It can be slow and noisy. Start with a small directory and use <code>-maxdepth</code>.</li>
         </ul>
 
@@ -160,12 +215,12 @@
         </div>
 
         <div class="source-list">
-          <p><strong>Sources:</strong> <a href="https://man7.org/linux/man-pages/man7/hier.7.html"><code>man 7 hier</code></a> · <a href="https://man7.org/linux/man-pages/man7/path_resolution.7.html"><code>man 7 path_resolution</code></a> · <a href="https://man7.org/linux/man-pages/man1/realpath.1.html"><code>man 1 realpath</code></a></p>
+          <p><strong>Sources:</strong> <a href="https://man7.org/linux/man-pages/man7/hier.7.html"><code>man 7 hier</code></a> · <a href="https://man7.org/linux/man-pages/man7/path_resolution.7.html"><code>man 7 path_resolution</code></a> · <a href="https://man7.org/linux/man-pages/man1/realpath.1.html"><code>man 1 realpath</code></a> · <a href="https://man7.org/linux/man-pages/man7/inode.7.html"><code>man 7 inode</code></a> · <a href="https://man7.org/linux/man-pages/man7/symlink.7.html"><code>man 7 symlink</code></a> · <a href="https://man7.org/linux/man-pages/man8/findmnt.8.html"><code>man 8 findmnt</code></a></p>
         </div>
 
         <div class="next-links">
-          <a href="../lessons/0001-reading-the-linux-map.html">← Lesson 1</a>
-          <a href="glossary.html">Glossary →</a>
+          <a href="../day-01.html">← Day 1 overview</a>
+          <a href="../lessons/0002-inodes-and-links.html">Lesson 2 →</a>
         </div>
       </article>
     </div>

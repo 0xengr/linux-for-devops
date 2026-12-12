@@ -33,3 +33,11 @@
 - Repository: `0xengr/linux-for-devops`
 - GitHub Pages source: `main` branch, `/docs` folder.
 - The site should be updated after each day is written.
+- `PROGRESS.md` is the source of truth for what is built and what is next.
+
+## Current build status
+
+- Day 1 is built and published: three lessons, one lab, references, and handbook section.
+- Day 1 learner lab is waiting for output.
+- Day 2 is not started.
+- A new session should read `MISSION.md`, `NOTES.md`, `PROGRESS.md`, and `learning-records/` before continuing.

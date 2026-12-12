@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 1: Filesystem and paths — Linux for DevOps</title>
+  <meta name="description" content="Day 1 of Linux for DevOps: paths, inodes, hard links, symbolic links, mounts, and virtual filesystems. Three short lessons and one lab.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Day 1</span>
+        </div>
+        <span class="eyebrow">Day 1 of 7</span>
+        <h1>Filesystem and paths</h1>
+        <p class="lead">Learn how Linux organizes files, what sits behind a file name, and how many filesystems can live in one tree.</p>
+        <div class="meta-row">
+          <span>3 lessons</span>
+          <span>1 lab</span>
+          <span>3–4 hours</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">By the end of Day 1</span>
+          <ul style="margin-bottom: 0;">
+            <li>You can find configuration, logs, programs, and user files.</li>
+            <li>You can explain the difference between a hard link and a symbolic link.</li>
+            <li>You can read the mount tree and tell which filesystem holds a path.</li>
+          </ul>
+        </div>
+
+        <h2 id="lessons">Day 1 lessons</h2>
+        <div class="grid grid-2">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 1</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Read the Linux map</h3>
+            <p>One root, absolute and relative paths, and where to look for configuration, logs, and app files.</p>
+            <a class="card-link" href="lessons/0001-reading-the-linux-map.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 2</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Inside a file: inodes and links</h3>
+            <p>Metadata, hard links, symbolic links, and why deleting a name does not always delete the data.</p>
+            <a class="card-link" href="lessons/0002-inodes-and-links.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 3</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Mounts and virtual filesystems</h3>
+            <p>Mount points, <code>findmnt</code>, <code>df</code> vs <code>du</code>, and why <code>/proc</code> is not a normal directory.</p>
+            <a class="card-link" href="lessons/0003-mounts-and-virtual-filesystems.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card card-accent">
+            <div class="day-card-top">
+              <span class="day-num">LAB</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Day 1 lab: paths, links, and mounts</h3>
+            <p>Find the right file, create safe links in <code>/tmp</code>, and read the mount map. Try before you open the solutions.</p>
+            <a class="card-link" href="labs/day-01-lab.html">Open the lab →</a>
+          </article>
+        </div>
+
+        <h2 id="order">How to work through Day 1</h2>
+        <ol>
+          <li><strong>Read Lesson 1</strong> and run the small terminal steps.</li>
+          <li><strong>Read Lesson 2</strong>, then do the link part of the lab in <code>/tmp</code>.</li>
+          <li><strong>Read Lesson 3</strong>, then finish the mount part of the lab.</li>
+          <li><strong>Take the quiz</strong> in each lesson from memory.</li>
+          <li><strong>Explain</strong> the result in your own words. If you cannot, ask in GitHub Discussions.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Do not skip the lab</span>
+          <p>Reading feels easy. Running the commands and predicting the output is what makes the knowledge stay. The lab is safe. It only changes files inside <code>/tmp/linux-day1</code>.</p>
+        </div>
+
+        <h2 id="reference">Day 1 references</h2>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Filesystem</h3>
+            <p>Paths, top-level directories, and navigation commands.</p>
+            <a class="card-link" href="reference/filesystem.html">Open reference →</a>
+          </div>
+          <div class="card">
+            <h3>Glossary</h3>
+            <p>Short definitions for inode, hard link, mount point, and more.</p>
+            <a class="card-link" href="reference/glossary.html">Open glossary →</a>
+          </div>
+          <div class="card">
+            <h3>Handbook</h3>
+            <p>The compact version of Day 1 for quick review.</p>
+            <a class="card-link" href="handbook.html">Open handbook →</a>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">No server yet?</span>
+          <p>Day 1 works on Fedora or Ubuntu. For Day 4 and later, use Ubuntu. The setup guide shows both the EC2 path and a local VM path.</p>
+          <p><a class="btn btn-small" href="start-here.html">Open the setup guide</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="index.html">← Course home</a>
+          <a href="lessons/0001-reading-the-linux-map.html">Start Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

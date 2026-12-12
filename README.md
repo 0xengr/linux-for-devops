@@ -21,7 +21,7 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 
 ## The 7 days
 
-1. Filesystem and directory hierarchy.
+1. Filesystem and directory hierarchy. **Live: [Day 1](https://0xengr.github.io/linux-for-devops/day-01.html)**
 2. Users, groups, and permissions.
 3. Processes and resource management.
 4. systemd, services, and logging.
@@ -33,8 +33,8 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 
 1. Open the live book.
 2. Read **Start here** and create one Ubuntu lab server.
-3. Do Day 1, Lesson 1.
-4. Try the lab before you open the solution.
+3. Open the **[Day 1 overview](https://0xengr.github.io/linux-for-devops/day-01.html)**.
+4. Read the three lessons. Try the lab before you open the solution.
 5. Ask a question in [GitHub Discussions](https://github.com/0xengr/linux-for-devops/discussions) if you get stuck.
 
 ## Run the book locally
@@ -53,6 +53,7 @@ Then open `http://localhost:8000`.
 docs/                  GitHub Pages site
   index.html           Course home
   start-here.html      EC2 and local VM setup
+  day-01.html          Day 1 overview
   lessons/             Short lessons
   labs/                Terminal labs and challenges
   reference/           Printable cheat sheets and glossary
@@ -61,6 +62,7 @@ docs/                  GitHub Pages site
 MISSION.md             Why this course exists
 RESOURCES.md           Trusted sources and communities
 NOTES.md               Teaching notes
+PROGRESS.md            What is built and what is next
 learning-records/      What the learner has demonstrated
 ```
 

@@ -130,6 +130,51 @@
                 <td><code>/proc</code>, <code>/sys</code></td>
               </tr>
               <tr>
+                <td><strong>Inode</strong></td>
+                <td>The filesystem record for a file. It stores metadata and points to the data.</td>
+                <td><code>stat file.txt</code></td>
+              </tr>
+              <tr>
+                <td><strong>Metadata</strong></td>
+                <td>Data about a file: type, owner, permissions, size, timestamps, and link count.</td>
+                <td><code>stat file.txt</code></td>
+              </tr>
+              <tr>
+                <td><strong>Hard link</strong></td>
+                <td>Another directory name for the same inode. Both names open the same data.</td>
+                <td><code>ln original.txt hard.txt</code></td>
+              </tr>
+              <tr>
+                <td><strong>Symbolic link</strong></td>
+                <td>A small file with its own inode that stores a target path.</td>
+                <td><code>ln -s target link</code></td>
+              </tr>
+              <tr>
+                <td><strong>Link count</strong></td>
+                <td>The number of directory names that point to an inode.</td>
+                <td><code>ls -li</code></td>
+              </tr>
+              <tr>
+                <td><strong>Mount</strong></td>
+                <td>To attach a filesystem to a directory in the tree.</td>
+                <td><code>mount /dev/sdb1 /data</code></td>
+              </tr>
+              <tr>
+                <td><strong>Root filesystem</strong></td>
+                <td>The filesystem mounted at <code>/</code>. It holds the base system.</td>
+                <td><code>findmnt /</code></td>
+              </tr>
+              <tr>
+                <td><strong>Block device</strong></td>
+                <td>A device that reads and writes data in blocks, such as a disk or partition.</td>
+                <td><code>/dev/sda</code>, <code>/dev/nvme0n1</code></td>
+              </tr>
+              <tr>
+                <td><strong>tmpfs</strong></td>
+                <td>A filesystem that lives in memory, not on a disk.</td>
+                <td><code>/run</code></td>
+              </tr>
+              <tr>
                 <td><strong>Process</strong></td>
                 <td>A running program. It has an ID, memory, open files, and a state.</td>
                 <td><code>ps aux</code></td>
@@ -154,7 +199,7 @@
         </div>
 
         <div class="next-links">
-          <a href="../lessons/0001-reading-the-linux-map.html">← Lesson 1</a>
+          <a href="../day-01.html">← Day 1 overview</a>
           <a href="filesystem.html">Filesystem reference →</a>
         </div>
       </article>

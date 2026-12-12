@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside a file: inodes and links — Linux for DevOps</title>
+  <meta name="description" content="Learn how Linux stores file metadata, how hard links work, how symbolic links work, and how to inspect them with stat, ls, ln, and readlink.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-01.html">Day 1</a>
+          <span>/</span>
+          <span>Lesson 2</span>
+        </div>
+        <span class="eyebrow">Day 1 · Lesson 2</span>
+        <h1>Inside a file: inodes and links</h1>
+        <p class="lead">A file name is not the file. Learn what sits behind the name, and why two names can share one file.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>25 min lab</span>
+          <span>Core idea</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>What an inode is and what metadata it holds.</li>
+            <li>How a hard link differs from a symbolic link.</li>
+            <li>Why deleting a link does not always delete the data.</li>
+          </ul>
+        </div>
+
+        <h2 id="label">A name is a label</h2>
+        <p>When you open <code>app.log</code>, Linux does not find the data by the name alone. The directory maps the name to an <strong>inode</strong>. The inode points to the data.</p>
+        <p>Think of a directory as a list:</p>
+        <div class="path-trail" aria-label="Name to inode to data">
+          <span class="path-chip">app.log</span>
+          <span class="path-arrow">→</span>
+          <span class="path-chip">inode 1042</span>
+          <span class="path-arrow">→</span>
+          <span class="path-chip">data blocks</span>
+        </div>
+        <p>An inode is a record on the filesystem. It stores <strong>metadata</strong>: data about the file. It does not store the file name. Names live in directories.</p>
+
+        <h2 id="metadata">Metadata</h2>
+        <p>Use <code>stat</code> to read the metadata of a file:</p>
+        <div class="code-block">
+          <pre><code>stat /etc/hosts</code></pre>
+        </div>
+        <p>The output includes:</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Field</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Size</code></td><td>How many bytes the file uses.</td></tr>
+              <tr><td><code>Inode</code></td><td>The inode number for this file.</td></tr>
+              <tr><td><code>Links</code></td><td>How many directory names point to this inode.</td></tr>
+              <tr><td><code>Access</code>, <code>Modify</code>, <code>Change</code></td><td>Three different timestamps. They do not mean the same thing.</td></tr>
+              <tr><td><code>Uid</code>, <code>Gid</code></td><td>The owner user and group.</td></tr>
+              <tr><td><code>Access: (0644/...)</code></td><td>The permission bits. We cover these on Day 2.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>For now, focus on two fields: <strong>Inode</strong> and <strong>Links</strong>. They explain hard links.</p>
+
+        <h2 id="hard-links">Hard links</h2>
+        <p>A <strong>hard link</strong> is another name for the same inode. The two names are equal. There is no “original” and no “copy.”</p>
+        <div class="code-block">
+          <pre><code>cd /tmp
+mkdir -p linux-day1
+cd linux-day1
+echo "hello links" &gt; original.txt
+ln original.txt hard.txt
+ls -li</code></pre>
+        </div>
+        <p>Example output:</p>
+        <div class="code-block">
+          <pre><code>123456 -rw-r--r-- 2 user user 12 ... hard.txt
+123456 -rw-r--r-- 2 user user 12 ... original.txt</code></pre>
+        </div>
+        <ul>
+          <li>The first column is the inode number. Both names show <strong>123456</strong>.</li>
+          <li>The number after the permissions is the link count. Both show <strong>2</strong>.</li>
+          <li>Both names open the same data.</li>
+        </ul>
+        <p>If you delete one name, the data stays. The link count goes from 2 to 1. The data is removed only when the last name is gone.</p>
+
+        <div class="callout">
+          <span class="callout-title">One important exception</span>
+          <p>If a running process still has the file open, the data stays on disk until the process closes it. This is why a deleted log file can still fill a disk. We will see this on Day 3.</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Hard link limits</span>
+          <p>A hard link must stay on the same filesystem. Most Linux systems also do not allow hard links to directories. This keeps the directory tree a tree, not a loop.</p>
+        </div>
+
+        <h2 id="symlinks">Symbolic links</h2>
+        <p>A <strong>symbolic link</strong> (or symlink) is a small file with its own inode. It stores a path to another name.</p>
+        <div class="code-block">
+          <pre><code>ln -s original.txt soft.txt
+ls -li
+readlink soft.txt
+cat soft.txt</code></pre>
+        </div>
+        <p>Example output:</p>
+        <div class="code-block">
+          <pre><code>123457 lrwxrwxrwx 1 user user 12 ... soft.txt -&gt; original.txt</code></pre>
+        </div>
+        <ul>
+          <li>The <code>l</code> at the start means “symbolic link.”</li>
+          <li>The symlink has a different inode number.</li>
+          <li><code>readlink</code> prints the target path: <code>original.txt</code>.</li>
+          <li><code>cat soft.txt</code> follows the link and reads the target.</li>
+        </ul>
+        <p>A symlink can point to a directory or to another filesystem. If the target is removed, the symlink becomes <strong>broken</strong>. The name still exists, but it points to nothing.</p>
+
+        <div class="code-block">
+          <pre><code>rm original.txt
+cat hard.txt    # works: the data still has one name
+cat soft.txt    # fails: the target name is gone</code></pre>
+        </div>
+
+        <figure class="diagram">
+          <svg class="diagram-svg" viewBox="0 0 1000 440" role="img" aria-labelledby="inode-title inode-desc">
+            <title id="inode-title">Hard links and symbolic links</title>
+            <desc id="inode-desc">Two directory names point to one inode and one set of data blocks. A symbolic link has its own inode and stores a target path.</desc>
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path class="arrow-head" d="M0 0 L10 5 L0 10 z"/>
+              </marker>
+            </defs>
+
+            <text class="column-title" x="140" y="35" text-anchor="middle">Directory names</text>
+            <text class="column-title" x="500" y="35" text-anchor="middle">Inodes</text>
+            <text class="column-title" x="855" y="35" text-anchor="middle">Data</text>
+
+            <rect class="name-box" x="40" y="80" width="200" height="58" rx="8"/>
+            <text class="label-mono" x="54" y="103">original.txt</text>
+            <text class="sub" x="54" y="122">a name in the directory</text>
+
+            <rect class="name-box" x="40" y="170" width="200" height="58" rx="8"/>
+            <text class="label-mono" x="54" y="193">hard.txt</text>
+            <text class="sub" x="54" y="212">another name for the same inode</text>
+
+            <rect class="name-box" x="40" y="275" width="200" height="58" rx="8"/>
+            <text class="label-mono" x="54" y="298">soft.txt</text>
+            <text class="sub" x="54" y="317">a symbolic link</text>
+
+            <rect class="inode-box" x="380" y="95" width="240" height="120" rx="8"/>
+            <text class="label-mono" x="400" y="123">inode 1042</text>
+            <text class="sub" x="400" y="145">type: regular file</text>
+            <text class="sub" x="400" y="163">links: 2</text>
+            <text class="sub" x="400" y="181">size: 12 bytes</text>
+
+            <rect class="inode-box" x="380" y="270" width="240" height="100" rx="8"/>
+            <text class="label-mono" x="400" y="298">inode 2087</text>
+            <text class="sub" x="400" y="320">type: symbolic link</text>
+            <text class="sub" x="400" y="338">target: original.txt</text>
+
+            <rect class="data-box" x="760" y="105" width="200" height="100" rx="8"/>
+            <text class="label" x="780" y="140">data blocks</text>
+            <text class="label-mono" x="780" y="166">hello links</text>
+
+            <path class="arrow-line" d="M240 109 H300 V140 H380" marker-end="url(#arrow)"/>
+            <path class="arrow-line" d="M240 199 H300 V180 H380" marker-end="url(#arrow)"/>
+            <path class="arrow-line" d="M240 304 H300 V320 H380" marker-end="url(#arrow)"/>
+            <path class="arrow-line" d="M620 155 H760" marker-end="url(#arrow)"/>
+
+            <rect class="data-box" x="680" y="285" width="280" height="64" rx="8"/>
+            <text class="label-mono" x="700" y="310">target path: original.txt</text>
+            <text class="sub" x="700" y="330">the name is resolved again</text>
+            <path class="arrow-line dashed" d="M620 320 H680" marker-end="url(#arrow)"/>
+
+            <text class="sub" x="500" y="410" text-anchor="middle">Hard links share one inode. A symbolic link has its own inode and stores a path.</text>
+          </svg>
+          <figcaption>The two hard-linked names point to the same inode and the same data. The symbolic link has its own inode. It stores a target path, so deleting the target name breaks the link.</figcaption>
+        </figure>
+
+        <h2 id="devops">Why this matters in DevOps</h2>
+        <p>Symlinks are common in deployments. A common pattern is:</p>
+        <div class="path-trail" aria-label="Deployment symlink example">
+          <span class="path-chip">current</span>
+          <span class="path-arrow">→</span>
+          <span class="path-chip">releases/2026-12-12</span>
+        </div>
+        <p>You deploy a new release into a new directory, then switch the <code>current</code> symlink. The app always reads <code>current</code>. If the new release is bad, you switch the link back. This is faster and safer than copying files over a running app.</p>
+        <p>Hard links appear in backup tools and some package systems. They let two names share data and save disk space. You do not need to build those tools now. You need to recognize what you see.</p>
+
+        <div class="card card-accent" style="margin: 30px 0;">
+          <h3 style="margin-top: 0;">Lab: create links safely</h3>
+          <p>Make a hard link and a symlink in <code>/tmp</code>. Delete the original and see which names still work. The lab has hidden solutions.</p>
+          <a class="btn btn-small" href="../labs/day-01-lab.html">Open the Day 1 lab →</a>
+        </div>
+
+        <h2 id="quiz">Check yourself</h2>
+        <p>Answer from memory before you open the lab solutions.</p>
+
+        <form class="quiz" data-quiz data-answer="a" data-explanation="A hard link is another name for the same inode. Both names open the same data.">
+          <fieldset>
+            <legend>1. What does a hard link share with the original file?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>The same inode</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>A new inode</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>A new path</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>A new disk</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="a" data-explanation="A symbolic link stores a target path. It does not store the file data. The kernel follows the path when you open the link.">
+          <fieldset>
+            <legend>2. What does a symbolic link store?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>The file data</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>The inode data</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>A target path</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>The disk block</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="a" data-explanation="The data is removed when the link count reaches zero. That means the last directory name is gone.">
+          <fieldset>
+            <legend>3. When is the file data removed?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>At first link</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>At last link</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>At every unlink</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>At each reboot</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man7/inode.7.html"><code>man 7 inode</code></a> — what an inode stores and how it relates to file names.</p>
+          <p><a href="https://man7.org/linux/man-pages/man7/symlink.7.html"><code>man 7 symlink</code></a> — how symbolic links are resolved and what happens when they break.</p>
+          <p><a href="https://man7.org/linux/man-pages/man1/ln.1.html"><code>man 1 ln</code></a> — hard links and symbolic links. Read the examples.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If the inode numbers or link counts surprise you, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Paste the command and the output. Do not paste private data.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0001-reading-the-linux-map.html">← Lesson 1</a>
+          <a href="0003-mounts-and-virtual-filesystems.html">Lesson 3: Mounts →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

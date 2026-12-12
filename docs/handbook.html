@@ -54,8 +54,8 @@
         <h1>Linux for DevOps Handbook</h1>
         <p class="lead">The short version of the course. Use it before you open a search engine, and print it for the wall.</p>
         <div class="meta-row">
-          <span>Version 0.1</span>
-          <span>Day 1</span>
+          <span>Version 0.2</span>
+          <span>Day 1 complete</span>
           <span>Grows with the course</span>
         </div>
       </div>
@@ -113,6 +113,39 @@
           </table>
         </div>
 
+        <h3>Inodes and links</h3>
+        <p>An inode is the filesystem record behind a file name. A directory maps names to inode numbers.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Type</th><th>Shares an inode?</th><th>Can cross filesystems?</th><th>If the target is deleted</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Hard link</td><td>Yes</td><td>No</td><td>Other names still work</td></tr>
+              <tr><td>Symbolic link</td><td>No</td><td>Yes</td><td>The link becomes broken</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">
+          <pre><code>ls -li file.txt          # inode number and link count
+stat file.txt            # full metadata
+ln original.txt hard.txt # hard link
+ln -s target link        # symbolic link
+readlink link            # show the symlink target</code></pre>
+        </div>
+
+        <h3>Mounts and space</h3>
+        <p>A mount point is a directory where another filesystem is attached. Linux can have many filesystems in one tree.</p>
+        <div class="code-block">
+          <pre><code>findmnt -T /var/log     # filesystem that holds this path
+findmnt /               # mount tree for /
+df -h /var              # space on the filesystem
+df -i /                 # inode use
+du -sh /var/log         # space used by a directory tree
+cat /proc/mounts        # raw mount table</code></pre>
+        </div>
+        <p><code>df</code> asks the filesystem. <code>du</code> walks visible files. They can disagree because of deleted open files or permission errors.</p>
+
         <h3>Daily commands</h3>
         <div class="code-block">
           <pre><code>pwd                  # where am I?
@@ -133,8 +166,9 @@ less /etc/hosts      # read a file one page at a time</code></pre>
         </ol>
 
         <div class="callout callout-ok">
-          <span class="callout-title">Full lesson and lab</span>
-          <p><a href="lessons/0001-reading-the-linux-map.html">Lesson 1: Read the Linux map</a> · <a href="labs/day-01-lab.html">Day 1 lab</a> · <a href="reference/filesystem.html">Filesystem reference</a></p>
+          <span class="callout-title">Full lessons and lab</span>
+          <p><a href="lessons/0001-reading-the-linux-map.html">Lesson 1: Read the Linux map</a> · <a href="lessons/0002-inodes-and-links.html">Lesson 2: Inodes and links</a> · <a href="lessons/0003-mounts-and-virtual-filesystems.html">Lesson 3: Mounts</a></p>
+          <p><a href="labs/day-01-lab.html">Day 1 lab</a> · <a href="reference/filesystem.html">Filesystem reference</a> · <a href="day-01.html">Day 1 overview</a></p>
         </div>
 
         <div class="next-links">

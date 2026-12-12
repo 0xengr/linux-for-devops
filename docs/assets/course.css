@@ -744,6 +744,54 @@ hr {
   stroke-width: 1.4;
 }
 
+.diagram-svg .arrow-line {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.diagram-svg .arrow-head {
+  fill: var(--border-strong);
+}
+
+.diagram-svg .dashed {
+  stroke-dasharray: 5 5;
+}
+
+.diagram-svg .name-box {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 1.2;
+}
+
+.diagram-svg .inode-box {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+
+.diagram-svg .data-box {
+  fill: var(--panel);
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+
+.diagram-svg .group-box {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 5;
+}
+
+.diagram-svg .group-label {
+  fill: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .diagram-svg .label {
   fill: var(--text);
   font-family: var(--font-sans);
@@ -1274,7 +1322,7 @@ kbd {
   }
 
   .diagram svg {
-    min-width: 640px;
+    min-width: 720px;
   }
 
   .quiz {

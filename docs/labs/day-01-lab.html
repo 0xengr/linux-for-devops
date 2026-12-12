@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Day 1 lab: find five places — Linux for DevOps</title>
-  <meta name="description" content="A safe terminal lab for the Linux filesystem. Find configuration, logs, programs, user files, and virtual kernel files.">
+  <title>Day 1 lab: paths, links, and mounts — Linux for DevOps</title>
+  <meta name="description" content="A safe Day 1 lab. Find configuration and logs, create hard and symbolic links in /tmp, and read the Linux mount map.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,34 +48,43 @@
         <div class="breadcrumbs">
           <a href="../index.html">Home</a>
           <span>/</span>
-          <span>Day 1</span>
-          <span>/</span>
-          <a href="../lessons/0001-reading-the-linux-map.html">Lesson 1</a>
+          <a href="../day-01.html">Day 1</a>
           <span>/</span>
           <span>Lab</span>
         </div>
         <span class="eyebrow">Day 1 · Lab</span>
-        <h1>Find five places</h1>
-        <p class="lead">Use paths to find configuration, logs, programs, your home directory, and a virtual kernel file. This lab is safe. It does not change the server.</p>
+        <h1>Paths, links, and mounts</h1>
+        <p class="lead">Three short labs in one. Find the right file, create safe links in <code>/tmp</code>, and read the mount map. Try each challenge before you open the solution.</p>
         <div class="meta-row">
-          <span>30–40 min</span>
+          <span>60–75 min</span>
           <span>Ubuntu or Fedora</span>
-          <span>No sudo needed</span>
+          <span>No sudo</span>
         </div>
       </div>
 
       <article class="lesson-body reading">
         <div class="callout callout-note">
           <span class="callout-title">Before you start</span>
-          <p>Log in to your lab server. Use a normal user, not <code>root</code>. Read each step, write your prediction, then run the command. Do not skip the predictions. They are the part that makes the lesson stick.</p>
+          <p>Read Lessons 1–3 first. Use a normal user, not <code>root</code>. Part 1 and Part 3 only read. Part 2 creates files only inside <code>/tmp/linux-day1</code>. Do not run <code>sudo</code>.</p>
         </div>
 
         <div class="callout callout-warn">
           <span class="callout-title">Safety</span>
-          <p>This lab only reads. Do not run <code>rm</code>, <code>mv</code>, <code>chmod</code>, or <code>sudo</code> here. If you see <code>Permission denied</code>, that is normal. We will learn why on Day 2.</p>
+          <p>Part 2 contains <code>rm</code>. Every <code>rm</code> in this lab only touches <code>/tmp/linux-day1</code>. Check the path before you press Enter. Never run <code>rm -rf /</code> or copy commands from the internet without reading them.</p>
         </div>
 
-        <h2 id="steps">The lab</h2>
+        <div class="toc">
+          <h2>Lab parts</h2>
+          <ol>
+            <li><a href="#part-1">Part 1: Read the map</a></li>
+            <li><a href="#part-2">Part 2: Inodes and links</a></li>
+            <li><a href="#part-3">Part 3: Mounts and virtual files</a></li>
+            <li><a href="#challenge">Challenge questions</a></li>
+            <li><a href="#cleanup">Cleanup</a></li>
+          </ol>
+        </div>
+
+        <h2 id="part-1">Part 1: Read the map</h2>
         <ol class="lab-steps">
           <li>
             <h3>Find where you are</h3>
@@ -84,7 +93,7 @@
 whoami</code></pre>
             </div>
             <p><strong>Predict:</strong> will <code>pwd</code> show a path that starts with <code>/</code>? Why?</p>
-            <p><strong>Notice:</strong> <code>pwd</code> prints your current directory. <code>whoami</code> prints your user name. The path is absolute because it starts at <code>/</code>.</p>
+            <p><strong>Notice:</strong> <code>pwd</code> prints your current directory. The path is absolute because it starts at <code>/</code>.</p>
           </li>
 
           <li>
@@ -93,38 +102,21 @@ whoami</code></pre>
               <pre><code>cd /
 ls</code></pre>
             </div>
-            <p><strong>Notice:</strong> You see the top-level directories: <code>etc</code>, <code>var</code>, <code>home</code>, <code>usr</code>, <code>tmp</code>, and others. Every path on the server starts here.</p>
-            <p><strong>Question:</strong> Which directory do you think holds logs?</p>
+            <p><strong>Notice:</strong> You see the top-level directories: <code>etc</code>, <code>var</code>, <code>home</code>, <code>usr</code>, <code>tmp</code>, and others.</p>
           </li>
 
           <li>
-            <h3>Find configuration</h3>
+            <h3>Find configuration and logs</h3>
             <div class="code-block">
               <pre><code>cd /etc
 pwd
-ls -l | head</code></pre>
-            </div>
-            <p><strong>Notice:</strong> The file names look like service names: <code>ssh</code>, <code>nginx</code>, <code>systemd</code>, and more. This is where services read their setup.</p>
-          </li>
+ls -l | head
 
-          <li>
-            <h3>Find logs</h3>
-            <div class="code-block">
-              <pre><code>cd /var/log
+cd /var/log
 pwd
 ls -lh | head</code></pre>
             </div>
-            <p><strong>Notice:</strong> You see log files and log directories. The <code>-h</code> option makes sizes easier to read. This is the first place to look when a service fails or a disk fills.</p>
-          </li>
-
-          <li>
-            <h3>Find your home directory</h3>
-            <div class="code-block">
-              <pre><code>cd ~
-pwd
-ls -la</code></pre>
-            </div>
-            <p><strong>Notice:</strong> <code>~</code> means your home directory. <code>ls -la</code> shows hidden files too. Hidden files start with a dot, such as <code>.ssh</code>.</p>
+            <p><strong>Notice:</strong> <code>/etc</code> holds service configuration. <code>/var/log</code> holds logs and changing data.</p>
           </li>
 
           <li>
@@ -136,7 +128,7 @@ ls ../../var/log | head
 realpath ../../var/log</code></pre>
             </div>
             <p><strong>Predict:</strong> what does <code>../../var/log</code> mean from <code>/etc/nginx</code>?</p>
-            <p><strong>Notice:</strong> <code>..</code> goes up one directory. Two of them go from <code>/etc/nginx</code> to <code>/</code>. Then <code>var/log</code> goes down. <code>realpath</code> shows the full absolute path.</p>
+            <p><strong>Notice:</strong> <code>..</code> goes up one directory. Two of them go from <code>/etc/nginx</code> to <code>/</code>. Then <code>var/log</code> goes down.</p>
           </li>
 
           <li>
@@ -144,20 +136,116 @@ realpath ../../var/log</code></pre>
             <div class="code-block">
               <pre><code>find /etc -maxdepth 2 -name "*.conf" 2&gt;/dev/null | head</code></pre>
             </div>
-            <p><strong>Notice:</strong> <code>find</code> searches below <code>/etc</code>. <code>-maxdepth 2</code> stops it from going too deep. The <code>2&gt;/dev/null</code> part hides permission errors. We will learn that syntax later. For now, it keeps the output clean.</p>
-          </li>
-
-          <li>
-            <h3>Look at a virtual file</h3>
-            <div class="code-block">
-              <pre><code>cat /proc/version
-ls /sys/class/net</code></pre>
-            </div>
-            <p><strong>Notice:</strong> <code>/proc/version</code> shows kernel information. <code>/sys/class/net</code> shows network interfaces. These files are generated by the kernel. They are not normal files on disk.</p>
+            <p><strong>Notice:</strong> <code>find</code> searches below <code>/etc</code>. The <code>2&gt;/dev/null</code> part hides permission errors. We will explain redirection later.</p>
           </li>
         </ol>
 
-        <h2 id="challenge">Challenge</h2>
+        <h2 id="part-2">Part 2: Inodes and links</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Create a safe workspace</h3>
+            <div class="code-block">
+              <pre><code>mkdir -p /tmp/linux-day1
+cd /tmp/linux-day1
+pwd</code></pre>
+            </div>
+            <p><strong>Check:</strong> <code>pwd</code> must show <code>/tmp/linux-day1</code>. If it does not, stop and fix the path before you continue.</p>
+          </li>
+
+          <li>
+            <h3>Make a file and a hard link</h3>
+            <div class="code-block">
+              <pre><code>echo "hello links" &gt; original.txt
+ln original.txt hard.txt
+ls -li</code></pre>
+            </div>
+            <p><strong>Predict:</strong> will the two names have the same inode number? Will the link count be 1 or 2?</p>
+            <p><strong>Notice:</strong> The first column is the inode number. Both names show the same number. The number after the permissions is the link count. Both show 2.</p>
+          </li>
+
+          <li>
+            <h3>Read the metadata</h3>
+            <div class="code-block">
+              <pre><code>stat original.txt</code></pre>
+            </div>
+            <p><strong>Notice:</strong> Find <code>Inode</code> and <code>Links</code>. The inode is the record. The link count is the number of names that point to it.</p>
+          </li>
+
+          <li>
+            <h3>Make a symbolic link</h3>
+            <div class="code-block">
+              <pre><code>ln -s original.txt soft.txt
+ls -li
+readlink soft.txt</code></pre>
+            </div>
+            <p><strong>Predict:</strong> will <code>soft.txt</code> have the same inode number as <code>original.txt</code>?</p>
+            <p><strong>Notice:</strong> The symlink has a different inode number. The <code>l</code> at the start of the permissions means “symbolic link.” <code>readlink</code> prints the target path.</p>
+          </li>
+
+          <li>
+            <h3>Delete the original name</h3>
+            <div class="code-block">
+              <pre><code>rm original.txt
+cat hard.txt
+cat soft.txt</code></pre>
+            </div>
+            <p><strong>Predict:</strong> which command still works: <code>cat hard.txt</code> or <code>cat soft.txt</code>?</p>
+            <p><strong>Notice:</strong> <code>hard.txt</code> still works because it is another name for the same inode. <code>soft.txt</code> fails because its target name is gone. The symlink is now broken.</p>
+          </li>
+
+          <li>
+            <h3>Inspect the broken link</h3>
+            <div class="code-block">
+              <pre><code>ls -l soft.txt
+readlink soft.txt</code></pre>
+            </div>
+            <p><strong>Notice:</strong> The symlink still exists. It still stores the target path. The target is just missing.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-3">Part 3: Mounts and virtual files</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Which filesystem holds this path?</h3>
+            <div class="code-block">
+              <pre><code>findmnt -T /var/log
+findmnt /</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>TARGET</code> is the mount point. <code>SOURCE</code> is the device or source. <code>FSTYPE</code> is the filesystem type.</p>
+          </li>
+
+          <li>
+            <h3>Check space and inodes</h3>
+            <div class="code-block">
+              <pre><code>df -h /
+df -i /
+du -sh /var/log 2&gt;/dev/null</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>df</code> asks the filesystem. <code>du</code> walks the directory tree. They can give different answers.</p>
+          </li>
+
+          <li>
+            <h3>Read the mount table</h3>
+            <div class="code-block">
+              <pre><code>mount | head
+cat /proc/mounts | head</code></pre>
+            </div>
+            <p><strong>Notice:</strong> These older views show the same mounts. <code>findmnt</code> is easier to read.</p>
+          </li>
+
+          <li>
+            <h3>Read virtual files</h3>
+            <div class="code-block">
+              <pre><code>cat /proc/version
+head -n 5 /proc/meminfo
+ls /sys/class/net
+ls /run | head</code></pre>
+            </div>
+            <p><strong>Notice:</strong> These files exist, but they are generated by the kernel or kept in memory. They are not normal files on disk.</p>
+          </li>
+        </ol>
+
+        <h2 id="challenge">Challenge questions</h2>
         <p>Try each question first. Then open the solution.</p>
 
         <h3>1. Relative path to logs</h3>
@@ -172,39 +260,51 @@ ls /sys/class/net</code></pre>
           </div>
         </details>
 
-        <h3>2. Absolute or relative?</h3>
-        <p>Which path is absolute: <code>opt/app/config.yml</code> or <code>/opt/app/config.yml</code>? Why?</p>
+        <h3>2. Hard link after delete</h3>
+        <p>You created <code>hard.txt</code> as a hard link to <code>original.txt</code>. Then you removed <code>original.txt</code>. Does <code>hard.txt</code> still open the data? Why?</p>
         <details class="solution">
           <summary>Show solution</summary>
           <div class="solution-body">
-            <p><code>/opt/app/config.yml</code> is absolute. It starts with <code>/</code>, so it starts at the root and works from any directory. <code>opt/app/config.yml</code> is relative. It starts from your current directory.</p>
+            <p>Yes. A hard link is another name for the same inode. Removing one name lowers the link count. The data stays until the last name is gone. In the lab, <code>hard.txt</code> is the last name.</p>
           </div>
         </details>
 
-        <h3>3. Which directory?</h3>
-        <p>A service writes to <code>/var/log/myapp/app.log</code>. Which top-level directory is this, and why does that make sense?</p>
+        <h3>3. Symlink after delete</h3>
+        <p>You created <code>soft.txt</code> as a symlink to <code>original.txt</code>. Then you removed <code>original.txt</code>. Does <code>cat soft.txt</code> work? Why?</p>
         <details class="solution">
           <summary>Show solution</summary>
           <div class="solution-body">
-            <p>The top-level directory is <code>/var</code>. Logs are changing data, and <code>/var</code> is the place for changing data. Configuration would usually be in <code>/etc</code>.</p>
+            <p>No. A symlink stores a target path. It does not share the inode. When the target name is gone, the symlink is broken. You can still see the link with <code>ls -l</code> or <code>readlink</code>, but opening it fails.</p>
           </div>
         </details>
 
-        <h3>4. Two paths, one place</h3>
-        <p>Run <code>realpath ../../var/log</code> and <code>realpath /var/log</code> from <code>/etc/nginx</code>. Do they point to the same place? What does that tell you?</p>
+        <h3>4. Which command shows the inode?</h3>
+        <p>Which command shows the inode number and link count of a file? Name one.</p>
         <details class="solution">
           <summary>Show solution</summary>
           <div class="solution-body">
-            <p>Yes. Both should print <code>/var/log</code>. A relative path and an absolute path can point to the same place. <code>realpath</code> makes the full path clear.</p>
+            <p><code>ls -li</code> shows the inode number and link count. <code>stat</code> also shows both with more detail.</p>
           </div>
         </details>
 
-        <h3>5. Where did I go?</h3>
-        <p>Run <code>cd /tmp</code>, then <code>cd ..</code>, then <code>pwd</code>. Where are you? Explain in one sentence.</p>
+        <h3>5. Which filesystem holds /var/log?</h3>
+        <p>Which command tells you which filesystem holds <code>/var/log</code>? Run it and write the <code>TARGET</code> and <code>FSTYPE</code>.</p>
         <details class="solution">
           <summary>Show solution</summary>
           <div class="solution-body">
-            <p>You are in <code>/</code>. <code>/tmp</code> is a child of the root, so <code>..</code> goes up to <code>/</code>.</p>
+            <div class="code-block">
+              <pre><code>findmnt -T /var/log</code></pre>
+            </div>
+            <p>The <code>TARGET</code> is usually <code>/</code> on a small server. The <code>FSTYPE</code> may be <code>xfs</code> or <code>ext4</code>. The exact answer depends on your server.</p>
+          </div>
+        </details>
+
+        <h3>6. Why is /proc special?</h3>
+        <p>You can read files in <code>/proc</code>, but they are not normal files on disk. Why not?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p><code>/proc</code> is a virtual filesystem. The kernel generates its files when you read them. They show process and kernel information. They do not use normal disk files.</p>
           </div>
         </details>
 
@@ -216,27 +316,41 @@ ls /sys/class/net</code></pre>
             </thead>
             <tbody>
               <tr><td><code>cd: no such file or directory</code></td><td>Check the spelling. Run <code>ls</code> in the current directory. Paths are case-sensitive.</td></tr>
-              <tr><td><code>Permission denied</code></td><td>That is normal for some system files. Do not use <code>sudo</code> yet. Continue with the paths that are readable.</td></tr>
-              <tr><td><code>find: ... Permission denied</code></td><td>The <code>2&gt;/dev/null</code> part hides these errors. We will explain redirection later.</td></tr>
-              <tr><td>No output from a command</td><td>Some directories are empty or the file does not exist. Run <code>pwd</code> and <code>ls -la</code> to check where you are.</td></tr>
+              <tr><td><code>Permission denied</code></td><td>That is normal for some system files. Do not use <code>sudo</code> yet. Continue with readable paths.</td></tr>
+              <tr><td><code>ln: ... Invalid cross-device link</code></td><td>A hard link cannot cross filesystems. Use a symbolic link or create both names on the same filesystem.</td></tr>
+              <tr><td><code>cat: soft.txt: No such file or directory</code></td><td>This is expected after you remove the target. The symlink is broken. This is the lesson.</td></tr>
+              <tr><td><code>findmnt: command not found</code></td><td>Use <code>mount</code> or <code>cat /proc/mounts</code>. On normal Ubuntu and Fedora, <code>findmnt</code> is installed.</td></tr>
             </tbody>
           </table>
+        </div>
+
+        <h2 id="cleanup">Cleanup</h2>
+        <p>When you finish, remove only the practice directory:</p>
+        <div class="code-block">
+          <pre><code>cd /tmp
+rm -rf /tmp/linux-day1</code></pre>
+        </div>
+        <div class="callout callout-danger">
+          <span class="callout-title">Check the path</span>
+          <p>The command must be exactly <code>rm -rf /tmp/linux-day1</code>. A space in the wrong place can delete the wrong path. Read it before you press Enter.</p>
         </div>
 
         <h2 id="done">Done checklist</h2>
         <ul class="checklist">
           <li>I used <code>pwd</code> and <code>whoami</code>.</li>
-          <li>I listed the root and found <code>/etc</code> and <code>/var</code>.</li>
-          <li>I opened a relative path with <code>..</code>.</li>
-          <li>I used <code>realpath</code> to see the full path.</li>
+          <li>I found configuration in <code>/etc</code> and logs in <code>/var/log</code>.</li>
+          <li>I used a relative path with <code>..</code>.</li>
+          <li>I created a hard link and saw the same inode.</li>
+          <li>I created a symlink and saw a different inode.</li>
+          <li>I deleted the original and saw which link still works.</li>
+          <li>I used <code>findmnt</code> to find a mount point.</li>
           <li>I read a virtual file in <code>/proc</code>.</li>
-          <li>I tried the challenge before opening the solutions.</li>
         </ul>
 
         <div class="callout callout-ok">
-          <span class="callout-title">What comes next</span>
-          <p>Lesson 2 goes inside a file: inodes, hard links, symbolic links, and metadata. You will learn why two file names can point to the same data, and why deleting a symlink is not the same as deleting its target.</p>
-          <p><a class="btn btn-small" href="../lessons/0001-reading-the-linux-map.html">Review Lesson 1</a></p>
+          <span class="callout-title">Day 1 complete</span>
+          <p>If you can explain paths, hard links, symlinks, and mount points without notes, you are ready for Day 2: users, groups, and permissions.</p>
+          <p><a class="btn btn-small" href="../day-01.html">Review Day 1</a></p>
         </div>
 
         <div class="teacher-note">
@@ -245,7 +359,7 @@ ls /sys/class/net</code></pre>
         </div>
 
         <div class="next-links">
-          <a href="../lessons/0001-reading-the-linux-map.html">← Back to Lesson 1</a>
+          <a href="../lessons/0001-reading-the-linux-map.html">← Lesson 1</a>
           <a href="../reference/filesystem.html">Filesystem reference →</a>
         </div>
       </article>
