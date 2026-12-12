@@ -1,0 +1,35 @@
+# Teaching Notes
+
+## Learner preferences
+
+- Use simple English. Short sentences. Explain new words.
+- Do not use long videos or full textbooks.
+- Do not focus on memorizing commands. Focus on the problem each command solves.
+- Use diagrams, terminal experiments, and troubleshooting challenges.
+- Wait for the learner to try the lab before showing the solution.
+- Keep one focused lesson at a time.
+
+## Course design
+
+- Public site lives in `docs/` and is published with GitHub Pages.
+- Use plain HTML, CSS, and JavaScript. No build step.
+- Default theme follows the operating system. A button switches light and dark.
+- Use Geist Sans for text and Geist Mono for commands.
+- Use inline SVG diagrams. The connected tldraw MCP has no SVG export, so SVGs are hand-authored and theme-aware.
+- Every lesson has a source link, a lab, and a short retrieval quiz.
+- Every day has a reference page. The glossary is shared across the course.
+- The course must work on Ubuntu EC2 and on any local Ubuntu VM. Fedora steps are optional.
+
+## Writing rules
+
+- Avoid idioms and rare words.
+- Define a term the first time it appears.
+- Prefer "use" over "utilize", "start" over "commence", "fix" over "remediate".
+- Use command examples with placeholders such as `<public-ip>`.
+- Never put real keys, IP addresses, account IDs, or passwords in the public book.
+
+## Publishing
+
+- Repository: `0xengr/linux-for-devops`
+- GitHub Pages source: `main` branch, `/docs` folder.
+- The site should be updated after each day is written.

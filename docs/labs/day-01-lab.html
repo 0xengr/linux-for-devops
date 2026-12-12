@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 1 lab: find five places — Linux for DevOps</title>
+  <meta name="description" content="A safe terminal lab for the Linux filesystem. Find configuration, logs, programs, user files, and virtual kernel files.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Day 1</span>
+          <span>/</span>
+          <a href="../lessons/0001-reading-the-linux-map.html">Lesson 1</a>
+          <span>/</span>
+          <span>Lab</span>
+        </div>
+        <span class="eyebrow">Day 1 · Lab</span>
+        <h1>Find five places</h1>
+        <p class="lead">Use paths to find configuration, logs, programs, your home directory, and a virtual kernel file. This lab is safe. It does not change the server.</p>
+        <div class="meta-row">
+          <span>30–40 min</span>
+          <span>Ubuntu or Fedora</span>
+          <span>No sudo needed</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">Before you start</span>
+          <p>Log in to your lab server. Use a normal user, not <code>root</code>. Read each step, write your prediction, then run the command. Do not skip the predictions. They are the part that makes the lesson stick.</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Safety</span>
+          <p>This lab only reads. Do not run <code>rm</code>, <code>mv</code>, <code>chmod</code>, or <code>sudo</code> here. If you see <code>Permission denied</code>, that is normal. We will learn why on Day 2.</p>
+        </div>
+
+        <h2 id="steps">The lab</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Find where you are</h3>
+            <div class="code-block">
+              <pre><code>pwd
+whoami</code></pre>
+            </div>
+            <p><strong>Predict:</strong> will <code>pwd</code> show a path that starts with <code>/</code>? Why?</p>
+            <p><strong>Notice:</strong> <code>pwd</code> prints your current directory. <code>whoami</code> prints your user name. The path is absolute because it starts at <code>/</code>.</p>
+          </li>
+
+          <li>
+            <h3>Look at the root</h3>
+            <div class="code-block">
+              <pre><code>cd /
+ls</code></pre>
+            </div>
+            <p><strong>Notice:</strong> You see the top-level directories: <code>etc</code>, <code>var</code>, <code>home</code>, <code>usr</code>, <code>tmp</code>, and others. Every path on the server starts here.</p>
+            <p><strong>Question:</strong> Which directory do you think holds logs?</p>
+          </li>
+
+          <li>
+            <h3>Find configuration</h3>
+            <div class="code-block">
+              <pre><code>cd /etc
+pwd
+ls -l | head</code></pre>
+            </div>
+            <p><strong>Notice:</strong> The file names look like service names: <code>ssh</code>, <code>nginx</code>, <code>systemd</code>, and more. This is where services read their setup.</p>
+          </li>
+
+          <li>
+            <h3>Find logs</h3>
+            <div class="code-block">
+              <pre><code>cd /var/log
+pwd
+ls -lh | head</code></pre>
+            </div>
+            <p><strong>Notice:</strong> You see log files and log directories. The <code>-h</code> option makes sizes easier to read. This is the first place to look when a service fails or a disk fills.</p>
+          </li>
+
+          <li>
+            <h3>Find your home directory</h3>
+            <div class="code-block">
+              <pre><code>cd ~
+pwd
+ls -la</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>~</code> means your home directory. <code>ls -la</code> shows hidden files too. Hidden files start with a dot, such as <code>.ssh</code>.</p>
+          </li>
+
+          <li>
+            <h3>Use a relative path</h3>
+            <div class="code-block">
+              <pre><code>cd /etc/nginx
+pwd
+ls ../../var/log | head
+realpath ../../var/log</code></pre>
+            </div>
+            <p><strong>Predict:</strong> what does <code>../../var/log</code> mean from <code>/etc/nginx</code>?</p>
+            <p><strong>Notice:</strong> <code>..</code> goes up one directory. Two of them go from <code>/etc/nginx</code> to <code>/</code>. Then <code>var/log</code> goes down. <code>realpath</code> shows the full absolute path.</p>
+          </li>
+
+          <li>
+            <h3>Find a configuration file</h3>
+            <div class="code-block">
+              <pre><code>find /etc -maxdepth 2 -name "*.conf" 2&gt;/dev/null | head</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>find</code> searches below <code>/etc</code>. <code>-maxdepth 2</code> stops it from going too deep. The <code>2&gt;/dev/null</code> part hides permission errors. We will learn that syntax later. For now, it keeps the output clean.</p>
+          </li>
+
+          <li>
+            <h3>Look at a virtual file</h3>
+            <div class="code-block">
+              <pre><code>cat /proc/version
+ls /sys/class/net</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>/proc/version</code> shows kernel information. <code>/sys/class/net</code> shows network interfaces. These files are generated by the kernel. They are not normal files on disk.</p>
+          </li>
+        </ol>
+
+        <h2 id="challenge">Challenge</h2>
+        <p>Try each question first. Then open the solution.</p>
+
+        <h3>1. Relative path to logs</h3>
+        <p>You are in <code>/etc/nginx</code>. Write one command that lists <code>/var/log</code> by using a relative path.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <div class="code-block">
+              <pre><code>ls ../../var/log</code></pre>
+            </div>
+            <p>From <code>/etc/nginx</code>, <code>..</code> goes to <code>/etc</code>, <code>../..</code> goes to <code>/</code>, then <code>var/log</code> goes down.</p>
+          </div>
+        </details>
+
+        <h3>2. Absolute or relative?</h3>
+        <p>Which path is absolute: <code>opt/app/config.yml</code> or <code>/opt/app/config.yml</code>? Why?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p><code>/opt/app/config.yml</code> is absolute. It starts with <code>/</code>, so it starts at the root and works from any directory. <code>opt/app/config.yml</code> is relative. It starts from your current directory.</p>
+          </div>
+        </details>
+
+        <h3>3. Which directory?</h3>
+        <p>A service writes to <code>/var/log/myapp/app.log</code>. Which top-level directory is this, and why does that make sense?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>The top-level directory is <code>/var</code>. Logs are changing data, and <code>/var</code> is the place for changing data. Configuration would usually be in <code>/etc</code>.</p>
+          </div>
+        </details>
+
+        <h3>4. Two paths, one place</h3>
+        <p>Run <code>realpath ../../var/log</code> and <code>realpath /var/log</code> from <code>/etc/nginx</code>. Do they point to the same place? What does that tell you?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>Yes. Both should print <code>/var/log</code>. A relative path and an absolute path can point to the same place. <code>realpath</code> makes the full path clear.</p>
+          </div>
+        </details>
+
+        <h3>5. Where did I go?</h3>
+        <p>Run <code>cd /tmp</code>, then <code>cd ..</code>, then <code>pwd</code>. Where are you? Explain in one sentence.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>You are in <code>/</code>. <code>/tmp</code> is a child of the root, so <code>..</code> goes up to <code>/</code>.</p>
+          </div>
+        </details>
+
+        <h2 id="problems">If something fails</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Message</th><th>What to do</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>cd: no such file or directory</code></td><td>Check the spelling. Run <code>ls</code> in the current directory. Paths are case-sensitive.</td></tr>
+              <tr><td><code>Permission denied</code></td><td>That is normal for some system files. Do not use <code>sudo</code> yet. Continue with the paths that are readable.</td></tr>
+              <tr><td><code>find: ... Permission denied</code></td><td>The <code>2&gt;/dev/null</code> part hides these errors. We will explain redirection later.</td></tr>
+              <tr><td>No output from a command</td><td>Some directories are empty or the file does not exist. Run <code>pwd</code> and <code>ls -la</code> to check where you are.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="done">Done checklist</h2>
+        <ul class="checklist">
+          <li>I used <code>pwd</code> and <code>whoami</code>.</li>
+          <li>I listed the root and found <code>/etc</code> and <code>/var</code>.</li>
+          <li>I opened a relative path with <code>..</code>.</li>
+          <li>I used <code>realpath</code> to see the full path.</li>
+          <li>I read a virtual file in <code>/proc</code>.</li>
+          <li>I tried the challenge before opening the solutions.</li>
+        </ul>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">What comes next</span>
+          <p>Lesson 2 goes inside a file: inodes, hard links, symbolic links, and metadata. You will learn why two file names can point to the same data, and why deleting a symlink is not the same as deleting its target.</p>
+          <p><a class="btn btn-small" href="../lessons/0001-reading-the-linux-map.html">Review Lesson 1</a></p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>Tell me which step was confusing. Copy the command and the output. Do not paste your public IP or private key.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../lessons/0001-reading-the-linux-map.html">← Back to Lesson 1</a>
+          <a href="../reference/filesystem.html">Filesystem reference →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary — Linux for DevOps</title>
+  <meta name="description" content="Simple definitions of Linux terms used in the Linux for DevOps course.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="glossary.html" aria-current="page" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Reference</span>
+          <span>/</span>
+          <span>Glossary</span>
+        </div>
+        <span class="eyebrow">Reference</span>
+        <h1>Glossary</h1>
+        <p class="lead">Short definitions for the words used in this course. New terms are added as the course grows.</p>
+        <div class="meta-row">
+          <span>Quick lookup</span>
+          <span>Simple English</span>
+          <span>Growing page</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Term</th><th>Meaning</th><th>Example</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Absolute path</strong></td>
+                <td>A path that starts at the root directory. It works from any directory.</td>
+                <td><code>/var/log/nginx/error.log</code></td>
+              </tr>
+              <tr>
+                <td><strong>Relative path</strong></td>
+                <td>A path that starts from your current directory. It does not start with <code>/</code>.</td>
+                <td><code>../../var/log</code></td>
+              </tr>
+              <tr>
+                <td><strong>Root directory</strong></td>
+                <td>The top of the Linux filesystem tree, written as <code>/</code>.</td>
+                <td><code>cd /</code></td>
+              </tr>
+              <tr>
+                <td><strong>Filesystem</strong></td>
+                <td>The way a system stores and organizes files and directories.</td>
+                <td>Linux, ext4, XFS</td>
+              </tr>
+              <tr>
+                <td><strong>Directory</strong></td>
+                <td>A folder. It can hold files and other directories.</td>
+                <td><code>/etc</code></td>
+              </tr>
+              <tr>
+                <td><strong>Current working directory</strong></td>
+                <td>The directory where your shell is working right now.</td>
+                <td><code>pwd</code></td>
+              </tr>
+              <tr>
+                <td><strong>Parent directory</strong></td>
+                <td>The directory one level above the current directory.</td>
+                <td><code>..</code></td>
+              </tr>
+              <tr>
+                <td><strong>Home directory</strong></td>
+                <td>The directory for one user’s files. <code>~</code> means your home directory.</td>
+                <td><code>/home/ubuntu</code></td>
+              </tr>
+              <tr>
+                <td><strong>Configuration file</strong></td>
+                <td>A file that tells a program or service how to behave.</td>
+                <td><code>/etc/ssh/sshd_config</code></td>
+              </tr>
+              <tr>
+                <td><strong>Log file</strong></td>
+                <td>A file that records events, errors, and other messages from a program or the system.</td>
+                <td><code>/var/log/auth.log</code></td>
+              </tr>
+              <tr>
+                <td><strong>Kernel</strong></td>
+                <td>The core of the operating system. It talks to hardware and manages processes, memory, and files.</td>
+                <td><code>/proc/version</code></td>
+              </tr>
+              <tr>
+                <td><strong>Virtual filesystem</strong></td>
+                <td>A filesystem that the kernel generates in memory. It does not store normal files on disk.</td>
+                <td><code>/proc</code>, <code>/sys</code></td>
+              </tr>
+              <tr>
+                <td><strong>Process</strong></td>
+                <td>A running program. It has an ID, memory, open files, and a state.</td>
+                <td><code>ps aux</code></td>
+              </tr>
+              <tr>
+                <td><strong>Service</strong></td>
+                <td>A long-running program that the system starts and manages, usually with systemd.</td>
+                <td><code>ssh</code>, <code>nginx</code></td>
+              </tr>
+              <tr>
+                <td><strong>Mount point</strong></td>
+                <td>A directory where another filesystem is attached to the tree.</td>
+                <td><code>/mnt/data</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <span class="callout-title">How to use this page</span>
+          <p>If a lesson uses a word you do not know, check this page first. If the word is missing, ask in GitHub Discussions so it can be added.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../lessons/0001-reading-the-linux-map.html">← Lesson 1</a>
+          <a href="filesystem.html">Filesystem reference →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

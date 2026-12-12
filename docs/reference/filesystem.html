@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filesystem quick reference — Linux for DevOps</title>
+  <meta name="description" content="A printable Linux filesystem reference: paths, top-level directories, navigation commands, and common mistakes.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Reference</span>
+          <span>/</span>
+          <span>Filesystem</span>
+        </div>
+        <span class="eyebrow">Reference</span>
+        <h1>Filesystem quick reference</h1>
+        <p class="lead">Keep this page open while you work. It covers paths, the top-level tree, navigation, and the mistakes that cause most “file not found” problems.</p>
+        <div class="meta-row">
+          <span>Quick lookup</span>
+          <span>Print friendly</span>
+          <span>Day 1</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <h2 id="rules">Path rules</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Rule</th><th>Meaning</th><th>Example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/</code></td><td>The root of the whole tree</td><td><code>cd /</code></td></tr>
+              <tr><td>Starts with <code>/</code></td><td>Absolute path. Works from anywhere.</td><td><code>cat /etc/hosts</code></td></tr>
+              <tr><td>Does not start with <code>/</code></td><td>Relative path. Starts from your current directory.</td><td><code>cat hosts</code></td></tr>
+              <tr><td><code>.</code></td><td>This directory</td><td><code>./run.sh</code></td></tr>
+              <tr><td><code>..</code></td><td>Parent directory</td><td><code>cd ..</code></td></tr>
+              <tr><td><code>~</code></td><td>Your home directory</td><td><code>cd ~</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <span class="callout-title">Use absolute paths in scripts and services</span>
+          <p>A relative path depends on the current directory. A service or cron job may start in a different directory than your shell. Use absolute paths when reliability matters.</p>
+        </div>
+
+        <h2 id="top-level">Top-level directories</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Path</th><th>Purpose</th><th>Typical content</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/etc</code></td><td>System configuration</td><td><code>/etc/ssh/sshd_config</code>, <code>/etc/nginx/nginx.conf</code></td></tr>
+              <tr><td><code>/var</code></td><td>Changing data</td><td><code>/var/log</code>, <code>/var/lib</code>, <code>/var/cache</code></td></tr>
+              <tr><td><code>/home</code></td><td>Normal user homes</td><td><code>/home/ubuntu</code>, <code>/home/deploy</code></td></tr>
+              <tr><td><code>/root</code></td><td>Root user’s home</td><td>Admin shell files and private scripts</td></tr>
+              <tr><td><code>/usr</code></td><td>Programs and libraries</td><td><code>/usr/bin</code>, <code>/usr/lib</code>, <code>/usr/share</code></td></tr>
+              <tr><td><code>/opt</code></td><td>Optional software</td><td>Vendor apps and self-contained bundles</td></tr>
+              <tr><td><code>/tmp</code></td><td>Temporary files</td><td>Practice files, sockets, temporary downloads</td></tr>
+              <tr><td><code>/dev</code></td><td>Device files</td><td><code>/dev/sda</code>, <code>/dev/null</code>, <code>/dev/tty</code></td></tr>
+              <tr><td><code>/proc</code></td><td>Process and kernel information</td><td><code>/proc/cpuinfo</code>, <code>/proc/&lt;pid&gt;</code></td></tr>
+              <tr><td><code>/sys</code></td><td>Hardware and kernel information</td><td><code>/sys/class/net</code>, <code>/sys/block</code></td></tr>
+              <tr><td><code>/run</code></td><td>Runtime state since boot</td><td>PID files, sockets, lock files</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="commands">Navigation and inspection</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Useful option</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Where am I?</td><td><code>pwd</code></td><td><code>pwd -P</code> shows the physical path, without symlinks.</td></tr>
+              <tr><td>What is here?</td><td><code>ls</code></td><td><code>ls -la</code> shows hidden files, owners, and permissions.</td></tr>
+              <tr><td>How do I move?</td><td><code>cd</code></td><td><code>cd -</code> returns to the previous directory.</td></tr>
+              <tr><td>What is the real full path?</td><td><code>realpath</code></td><td><code>realpath ./logs</code></td></tr>
+              <tr><td>Where is a file?</td><td><code>find</code></td><td><code>find /etc -maxdepth 2 -name "*.conf"</code></td></tr>
+              <tr><td>What type is this file?</td><td><code>file</code></td><td><code>file /etc/hosts</code></td></tr>
+              <tr><td>What is inside?</td><td><code>cat</code>, <code>less</code>, <code>head</code></td><td><code>less /etc/hosts</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="evidence">Find the right evidence</h2>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Configuration</h3>
+            <p>Look in <code>/etc/&lt;service&gt;</code>. Example: <code>/etc/nginx/nginx.conf</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Logs</h3>
+            <p>Look in <code>/var/log</code>. Example: <code>/var/log/auth.log</code> or <code>/var/log/nginx/error.log</code>.</p>
+          </div>
+          <div class="card">
+            <h3>App files</h3>
+            <p>Look in <code>/home/&lt;user&gt;</code> or <code>/opt/&lt;app&gt;</code>. Check the service file for the real path.</p>
+          </div>
+          <div class="card">
+            <h3>Runtime state</h3>
+            <p>Look in <code>/run</code>. PID files and sockets often live here.</p>
+          </div>
+        </div>
+
+        <h2 id="mistakes">Common mistakes</h2>
+        <ul>
+          <li><strong>Confusing <code>/root</code> with <code>/</code>.</strong> <code>/root</code> is the admin user’s home. <code>/</code> is the whole tree.</li>
+          <li><strong>Using a relative path in a service.</strong> The service may not start in the directory you expect.</li>
+          <li><strong>Thinking <code>/proc</code> is on disk.</strong> It is virtual. The kernel generates it.</li>
+          <li><strong>Deleting a symlink and expecting the target to disappear.</strong> Lesson 2 covers this in detail.</li>
+          <li><strong>Running <code>find /</code> without limits.</strong> It can be slow and noisy. Start with a small directory and use <code>-maxdepth</code>.</li>
+        </ul>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Practice</span>
+          <p>Do the <a href="../labs/day-01-lab.html">Day 1 lab</a> to use these commands on a real server.</p>
+        </div>
+
+        <div class="source-list">
+          <p><strong>Sources:</strong> <a href="https://man7.org/linux/man-pages/man7/hier.7.html"><code>man 7 hier</code></a> · <a href="https://man7.org/linux/man-pages/man7/path_resolution.7.html"><code>man 7 path_resolution</code></a> · <a href="https://man7.org/linux/man-pages/man1/realpath.1.html"><code>man 1 realpath</code></a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="../lessons/0001-reading-the-linux-map.html">← Lesson 1</a>
+          <a href="glossary.html">Glossary →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

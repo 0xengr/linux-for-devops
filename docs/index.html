@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linux for DevOps — a 7-day hands-on course</title>
+  <meta name="description" content="A 7-day Linux course for developers. Learn files, permissions, processes, systemd, networking, storage, and production troubleshooting on a real Ubuntu server.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="start-here.html">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">7-day hands-on course</span>
+        <h1>Linux for DevOps</h1>
+        <p class="lead">Learn to run a real Ubuntu server. Short lessons, clear diagrams, and terminal labs for developers who need production skills — not a command dictionary.</p>
+        <div class="hero-actions">
+          <a class="btn" href="lessons/0001-reading-the-linux-map.html">Start Day 1</a>
+          <a class="btn btn-secondary" href="start-here.html">Set up your server</a>
+        </div>
+        <div class="meta-row">
+          <span>Simple English</span>
+          <span>3–4 hours a day</span>
+          <span>EC2 or any Ubuntu VM</span>
+          <span>No videos</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid grid-2" style="align-items: start;">
+          <div>
+            <span class="eyebrow">The goal</span>
+            <h2 style="margin-top: 0;">Understand the server, then operate it</h2>
+            <p class="lead" style="font-size: 1.05rem;">You will not memorize a hundred commands. You will learn what question each command answers. Then you will use that model to deploy an app and fix real failures.</p>
+          </div>
+          <div class="card card-accent">
+            <h3>By Day 7</h3>
+            <ul class="checklist" style="margin-bottom: 0;">
+              <li>Read paths, permissions, processes, and logs with confidence.</li>
+              <li>Run a Node.js app as a systemd service.</li>
+              <li>Put Nginx in front of the app.</li>
+              <li>Diagnose common server failures with evidence.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="course-map">
+      <div class="wrap">
+        <span class="eyebrow">Course map</span>
+        <h2 style="margin-top: 0;">Seven days, one real server</h2>
+        <p class="lead" style="font-size: 1.05rem; max-width: 720px;">Each day has short lessons and one proof lab. The book is published day by day, so you can start now and grow with it.</p>
+
+        <div class="grid grid-3" style="margin-top: 28px;">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">DAY 01</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Filesystem and paths</h3>
+            <p>Read the Linux tree. Find configuration, logs, programs, and user data. Use absolute and relative paths without guessing.</p>
+            <a class="card-link" href="lessons/0001-reading-the-linux-map.html">Start lesson 1 →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">DAY 02</span>
+              <span class="status status-soon">Next</span>
+            </div>
+            <h3>Users and permissions</h3>
+            <p>Learn who can do what. Use groups, <code>rwx</code>, <code>umask</code>, ACLs, and <code>sudo</code> with least privilege.</p>
+            <span class="card-link muted">Coming after Day 1</span>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">DAY 03</span>
+              <span class="status status-soon">Planned</span>
+            </div>
+            <h3>Processes and resources</h3>
+            <p>See what is running, why it waits, how it uses CPU and memory, and how to stop it safely.</p>
+            <span class="card-link muted">Planned</span>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">DAY 04</span>
+              <span class="status status-soon">Planned</span>
+            </div>
+            <h3>systemd and logs</h3>
+            <p>Run your app as a service. Read the journal. Add restart rules and scheduled jobs.</p>
+            <span class="card-link muted">Planned</span>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">DAY 05</span>
+              <span class="status status-soon">Planned</span>
+            </div>
+            <h3>Networking and SSH</h3>
+            <p>Follow a connection from DNS to port. Use <code>ip</code>, <code>ss</code>, <code>dig</code>, <code>curl</code>, and SSH with confidence.</p>
+            <span class="card-link muted">Planned</span>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">DAY 06</span>
+              <span class="status status-soon">Planned</span>
+            </div>
+            <h3>Storage, packages, Bash</h3>
+            <p>Manage disks, mounts, packages, and small operator scripts. Know where space really goes.</p>
+            <span class="card-link muted">Planned</span>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">DAY 07</span>
+              <span class="status status-soon">Final</span>
+            </div>
+            <h3>Troubleshooting project</h3>
+            <p>Deploy Node.js with Nginx, then fix deliberately broken permissions, services, ports, and disks.</p>
+            <span class="card-link muted">Planned</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <span class="eyebrow">How to use this book</span>
+        <h2 style="margin-top: 0;">Do not read it like a novel</h2>
+        <div class="grid grid-3" style="margin-top: 28px;">
+          <div class="card">
+            <h3>1. Predict</h3>
+            <p>Before you run a command, write down what you think will happen. This makes the lesson stick.</p>
+          </div>
+          <div class="card">
+            <h3>2. Run</h3>
+            <p>Use a real Ubuntu server or VM. Type the commands. Read the output. Change one thing at a time.</p>
+          </div>
+          <div class="card">
+            <h3>3. Explain</h3>
+            <p>After the lab, explain the result in your own words. If you cannot, ask a question in GitHub Discussions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap reading">
+        <div class="callout callout-note">
+          <span class="callout-title">First time here?</span>
+          <p>You do not need a fast computer or a paid course. You need one Ubuntu server. The Start here page shows the safe EC2 path and a local VM path.</p>
+          <p><a class="btn btn-small" href="start-here.html">Open the setup guide</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

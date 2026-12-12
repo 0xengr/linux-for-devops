@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Start here — Linux for DevOps</title>
+  <meta name="description" content="Create one Ubuntu lab server on AWS EC2 or a local virtual machine, then check that it is ready for the course.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" aria-current="page">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Start here</span>
+        </div>
+        <span class="eyebrow">Lab setup</span>
+        <h1>One Ubuntu server is enough</h1>
+        <p class="lead">Use AWS EC2 or a local virtual machine. The course works on both. You do not need a fast computer or a paid course.</p>
+        <div class="meta-row">
+          <span>20–30 minutes</span>
+          <span>Ubuntu LTS</span>
+          <span>No AWS experience needed</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">Safety first</span>
+          <p>Never share your private key. Never open SSH to the whole internet. Use <code>&lt;public-ip&gt;</code> and other placeholders in screenshots. Stop or terminate cloud resources when you finish for the day.</p>
+        </div>
+
+        <h2 id="choose">Choose one path</h2>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>AWS EC2</h3>
+            <p>Best for the full course and the final project. You get a real public server and a real network path.</p>
+            <p class="small muted">You need an AWS account and a payment method. Check the current Free Tier rules in your region.</p>
+          </div>
+          <div class="card">
+            <h3>Local virtual machine</h3>
+            <p>Best if you do not want a cloud account. Use VirtualBox, GNOME Boxes, or UTM on a Mac.</p>
+            <p class="small muted">Use the VM window to run commands. SSH from your host is optional.</p>
+          </div>
+        </div>
+
+        <h2 id="ec2">Option A: AWS EC2</h2>
+        <p>These steps use the AWS console. The console can change, so the button names may look a little different.</p>
+
+        <ol class="lab-steps">
+          <li>
+            <h3>Open EC2</h3>
+            <p>Sign in to AWS. Pick a region near you. Open the EC2 console.</p>
+            <p><a href="https://console.aws.amazon.com/ec2/">Open the EC2 console</a></p>
+          </li>
+          <li>
+            <h3>Launch an instance</h3>
+            <p>Choose <strong>Launch instance</strong>. Use these values:</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Setting</th><th>Value</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Name</td><td><code>linux-lab</code></td></tr>
+                  <tr><td>AMI</td><td>Ubuntu Server 24.04 LTS or newer LTS, 64-bit x86</td></tr>
+                  <tr><td>Instance type</td><td><code>t3.micro</code>, or a Free Tier type shown in your region</td></tr>
+                  <tr><td>Key pair</td><td>Create a new key pair named <code>linux-lab-key</code></td></tr>
+                  <tr><td>Storage</td><td>8–16 GiB, gp3</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </li>
+          <li>
+            <h3>Create the security group</h3>
+            <p>Create a security group with one inbound rule:</p>
+            <ul>
+              <li><strong>SSH</strong>, port <code>22</code>, source <strong>My IP</strong>.</li>
+            </ul>
+            <p>Do not allow SSH from <code>0.0.0.0/0</code>. On Day 7, you will add HTTP port <code>80</code> for the final project.</p>
+          </li>
+          <li>
+            <h3>Download the key</h3>
+            <p>Download the <code>.pem</code> file. Keep it private. Move it to a safe place:</p>
+            <div class="code-block">
+              <pre><code>mkdir -p ~/.ssh/linux-lab
+mv ~/Downloads/linux-lab-key.pem ~/.ssh/linux-lab/
+chmod 400 ~/.ssh/linux-lab/linux-lab-key.pem</code></pre>
+            </div>
+            <p>SSH refuses keys that other users can read. <code>chmod 400</code> means: only you can read it.</p>
+          </li>
+          <li>
+            <h3>Connect</h3>
+            <p>Copy the public IP from the EC2 console. Then run:</p>
+            <div class="code-block">
+              <pre><code>ssh -i ~/.ssh/linux-lab/linux-lab-key.pem ubuntu@&lt;public-ip&gt;</code></pre>
+            </div>
+            <p>The default Ubuntu user on EC2 is <code>ubuntu</code>. The first time, SSH asks if you trust the host. Type <code>yes</code>.</p>
+          </li>
+          <li>
+            <h3>Update the server</h3>
+            <p>After you log in, update the package list and installed packages:</p>
+            <div class="code-block">
+              <pre><code>sudo apt update
+sudo apt upgrade -y</code></pre>
+            </div>
+          </li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Cost and IP warning</span>
+          <p><strong>Stop</strong> keeps the disk but may change the public IP. <strong>Terminate</strong> deletes the server and its disk. Set a billing alarm before you start. Check the console for the current public IP after every stop and start.</p>
+        </div>
+
+        <h2 id="vm">Option B: Local virtual machine</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Download Ubuntu Server</h3>
+            <p>Download the Ubuntu Server LTS ISO from the official site.</p>
+            <p><a href="https://ubuntu.com/download/server">Download Ubuntu Server</a></p>
+          </li>
+          <li>
+            <h3>Create the VM</h3>
+            <p>Use VirtualBox, GNOME Boxes, or UTM. Give the VM:</p>
+            <ul>
+              <li>2 CPUs</li>
+              <li>2–4 GB RAM</li>
+              <li>10–20 GB disk</li>
+              <li>NAT network for internet access</li>
+            </ul>
+          </li>
+          <li>
+            <h3>Install Ubuntu</h3>
+            <p>Use the default install. Create a user you can remember. Use the VM window for the first login.</p>
+          </li>
+          <li>
+            <h3>Update the server</h3>
+            <div class="code-block">
+              <pre><code>sudo apt update
+sudo apt upgrade -y</code></pre>
+            </div>
+          </li>
+        </ol>
+
+        <h2 id="fedora">Can I use Fedora?</h2>
+        <p>Yes, for Day 1 to Day 3 and for quick local checks. For Day 4, Day 5, and the final project, use Ubuntu. systemd works on both, but package names, firewall tools, and security modules are different. The lessons show both when it matters.</p>
+
+        <h2 id="check">Check your server</h2>
+        <p>Run these commands. You do not need to understand every line yet. Just confirm that the server is alive.</p>
+        <div class="code-block">
+          <pre><code>cat /etc/os-release
+uname -r
+whoami
+ip -brief addr
+df -h
+free -h</code></pre>
+        </div>
+        <p>You should see an Ubuntu version, a kernel version, your username, at least one network interface, some free disk, and some free memory. If one command fails, copy the exact error into GitHub Discussions.</p>
+
+        <h2 id="problems">First connection problems</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Message</th><th>Usually means</th><th>Check</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Connection timed out</code></td>
+                <td>No network path to port 22</td>
+                <td>Security group, public IP, local firewall, instance state</td>
+              </tr>
+              <tr>
+                <td><code>Connection refused</code></td>
+                <td>The host answered, but SSH is not listening</td>
+                <td>Is the instance still booting? Is <code>sshd</code> running?</td>
+              </tr>
+              <tr>
+                <td><code>Permission denied (publickey)</code></td>
+                <td>The key or username is wrong</td>
+                <td>Use <code>ubuntu</code> on EC2, the right <code>.pem</code>, and <code>chmod 400</code></td>
+              </tr>
+              <tr>
+                <td><code>Host key verification failed</code></td>
+                <td>The server identity changed</td>
+                <td>Did you rebuild the instance? Confirm before removing the old key.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Ready?</span>
+          <p>If you can log in and run the check commands, you are ready for Day 1.</p>
+          <p><a class="btn btn-small" href="lessons/0001-reading-the-linux-map.html">Start Day 1, Lesson 1</a></p>
+        </div>
+
+        <div class="source-list">
+          <p><strong>Official sources:</strong></p>
+          <p><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-key-pairs.html">AWS: EC2 key pairs</a> · <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/authorizing-access-to-an-instance.html">AWS: connect to your instance</a> · <a href="https://ubuntu.com/download/server">Ubuntu Server download</a></p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a step fails, tell me the exact command and the exact error. Do not paste your private key or your public IP. Replace them with placeholders.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="index.html">← Course home</a>
+          <a href="lessons/0001-reading-the-linux-map.html">Day 1, Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

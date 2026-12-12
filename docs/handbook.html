@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handbook — Linux for DevOps</title>
+  <meta name="description" content="The compact Linux for DevOps handbook. Essential concepts, commands, and troubleshooting steps.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" aria-current="page" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Handbook</span>
+        </div>
+        <span class="eyebrow">Compact reference</span>
+        <h1>Linux for DevOps Handbook</h1>
+        <p class="lead">The short version of the course. Use it before you open a search engine, and print it for the wall.</p>
+        <div class="meta-row">
+          <span>Version 0.1</span>
+          <span>Day 1</span>
+          <span>Grows with the course</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">How this handbook works</span>
+          <p>Each day adds one short section. The full lessons explain the “why.” This page gives you the facts and commands for quick recall.</p>
+        </div>
+
+        <div class="toc">
+          <h2>Contents</h2>
+          <ol>
+            <li><a href="#day-1">Day 1: Filesystem and paths</a></li>
+          </ol>
+        </div>
+
+        <h2 id="day-1">Day 1: Filesystem and paths</h2>
+
+        <h3>One tree</h3>
+        <p>Linux has one root, <code>/</code>. Every file and directory is below it. A path is an address.</p>
+
+        <h3>Absolute vs relative</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Type</th><th>Starts with</th><th>Starts from</th><th>Reliable in scripts?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Absolute</td><td><code>/</code></td><td>Root</td><td>Yes</td></tr>
+              <tr><td>Relative</td><td>Anything else</td><td>Current directory</td><td>Only if the directory is fixed</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Where things live</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Path</th><th>Use it for</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/etc</code></td><td>Configuration</td></tr>
+              <tr><td><code>/var</code></td><td>Logs and changing data</td></tr>
+              <tr><td><code>/home</code></td><td>User files</td></tr>
+              <tr><td><code>/root</code></td><td>Admin user home</td></tr>
+              <tr><td><code>/usr</code></td><td>Programs and libraries</td></tr>
+              <tr><td><code>/opt</code></td><td>Add-on software</td></tr>
+              <tr><td><code>/tmp</code></td><td>Temporary files</td></tr>
+              <tr><td><code>/dev</code></td><td>Devices</td></tr>
+              <tr><td><code>/proc</code></td><td>Process and kernel information</td></tr>
+              <tr><td><code>/sys</code></td><td>Hardware and kernel information</td></tr>
+              <tr><td><code>/run</code></td><td>Runtime state</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Daily commands</h3>
+        <div class="code-block">
+          <pre><code>pwd                  # where am I?
+ls -la               # what is here, including hidden files?
+cd /var/log          # move to a directory
+cd ..                # go up one level
+realpath ./logs      # show the full absolute path
+file /etc/hosts      # what type of file is this?
+less /etc/hosts      # read a file one page at a time</code></pre>
+        </div>
+
+        <h3>First troubleshooting questions</h3>
+        <ol>
+          <li>Which file is the program reading? Check its config in <code>/etc</code>.</li>
+          <li>What does the program say? Check its log in <code>/var/log</code>.</li>
+          <li>Where is the app? Check <code>/home</code> or <code>/opt</code>.</li>
+          <li>Is the path absolute? Services may not start where you think.</li>
+        </ol>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Full lesson and lab</span>
+          <p><a href="lessons/0001-reading-the-linux-map.html">Lesson 1: Read the Linux map</a> · <a href="labs/day-01-lab.html">Day 1 lab</a> · <a href="reference/filesystem.html">Filesystem reference</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="index.html">← Course home</a>
+          <a href="reference/glossary.html">Glossary →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Starting point: commands without a full system model
+
+The learner is a backend developer with basic Linux command exposure, but could not answer the first diagnostic. That diagnostic was too advanced: it joined permissions, process states, systemd, networking, storage, and SSH. This does not prove zero knowledge. Start with concrete observation and one concept at a time, then verify understanding through lab work. Implications: Day 1 begins with paths and the filesystem map, not with quizzes about integrated failures. Avoid assuming prior knowledge, but also avoid re-teaching commands the learner can already use.
