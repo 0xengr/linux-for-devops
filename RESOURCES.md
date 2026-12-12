@@ -33,8 +33,8 @@
   Working system administrators. Use for: tool choices, war stories, and career context.
 - [r/devops](https://www.reddit.com/r/devops/)
   DevOps practitioners. Use for: how Linux work connects to deployment, CI/CD, and cloud roles.
-- GitHub Discussions for this book
-  Use for: questions about the lessons and labs. The link will be added after the repository is created.
+- [GitHub Discussions for this book](https://github.com/0xengr/linux-for-devops/discussions)
+  Use for: questions about the lessons and labs, corrections, and public learner help.
 
 ## Gaps
 
