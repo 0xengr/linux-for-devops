@@ -8,7 +8,7 @@ Last updated: 2026-12-13
 - **Days 3–7:** built and published on 2026-12-13. Fifteen new lessons, five labs, five references, and sixteen new Mermaid diagrams.
 - **Course:** all seven days and all 21 lessons now exist in `docs/`. The book is complete.
 - **Learner labs:** Day 1 and Day 2 are reported complete without a shared transcript. Days 3–7 are waiting for the learner.
-- **GitHub Pages:** to verify after this build. Check the home page, all seven day pages, a sample of new lessons, all new labs, all new references, the handbook, and the sitemap.
+- **GitHub Pages:** verified on 2026-12-13 after the Day 3–7 publish. The home page, all seven day pages, all new lessons, all new labs, all new references, the handbook, and the sitemap return 200. The live Day 7 lesson renders both Mermaid diagrams with no console errors. The live calendar file contains Day 3 through Day 7 links.
 - **Calendar:** now links Day 1 through Day 7.
 - **Diagrams:** Day 3 adds process tree, signal path, and memory layers. Day 4 adds service lifecycle, systemd model, log pipeline, and timer cycle. Day 5 adds network path, TCP states, and SSH tunnel. Day 6 adds storage stack, package flow, and security layers. Day 7 adds troubleshooting layers, evidence loop, and deploy stack. All re-render for light and dark themes.
 
