@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 2: Users, groups, and permissions — Linux for DevOps</title>
+  <meta name="description" content="Day 2 of Linux for DevOps: users, groups, permission strings, chmod, chown, umask, ACLs, sudo, and one practical lab.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Day 2</span>
+        </div>
+        <span class="eyebrow">Day 2 of 7</span>
+        <h1>Users, groups, and permissions</h1>
+        <p class="lead">Learn who can do what on a server. Read the permission string, share a directory safely, and give one person one extra power.</p>
+        <div class="meta-row">
+          <span>3 lessons</span>
+          <span>1 lab</span>
+          <span>3–4 hours</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">By the end of Day 2</span>
+          <ul style="margin-bottom: 0;">
+            <li>You can explain why every process runs as a UID.</li>
+            <li>You can read any <code>ls -l</code> line and say who can read, write, and enter.</li>
+            <li>You can build a shared directory with a group, setgid, and a safe umask.</li>
+            <li>You can add an ACL or a narrow sudo rule without giving away root.</li>
+          </ul>
+        </div>
+
+        <h2 id="lessons">Day 2 lessons</h2>
+        <div class="grid grid-2">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 1</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Users and groups: who is this process?</h3>
+            <p>UIDs, GIDs, <code>/etc/passwd</code>, <code>/etc/group</code>, primary and supplementary groups, and service accounts.</p>
+            <a class="card-link" href="lessons/0004-users-and-groups.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 2</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Read the permission string</h3>
+            <p>Owner, group, other, <code>rwx</code>, directory execute, <code>chmod</code>, and <code>chown</code>.</p>
+            <a class="card-link" href="lessons/0005-read-permissions.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 3</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>umask, ACLs, and sudo</h3>
+            <p>Default modes, setgid shared folders, named ACL entries, and sudo rules with least privilege.</p>
+            <a class="card-link" href="lessons/0006-umask-acl-and-sudo.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card card-accent">
+            <div class="day-card-top">
+              <span class="day-num">LAB</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Day 2 lab: build a shared app directory</h3>
+            <p>Create two users and one group, test a shared folder, break it, fix it with an ACL, and add one narrow sudo rule. Try before you open the solutions.</p>
+            <a class="card-link" href="labs/day-02-lab.html">Open the lab →</a>
+          </article>
+        </div>
+
+        <h2 id="order">How to work through Day 2</h2>
+        <ol>
+          <li><strong>Read Lesson 1</strong> and run <code>id</code> and <code>getent</code> on your server.</li>
+          <li><strong>Read Lesson 2</strong>, then change modes on a practice file in <code>/tmp</code>.</li>
+          <li><strong>Read Lesson 3</strong>, then do the shared directory part of the lab.</li>
+          <li><strong>Take the quiz</strong> in each lesson from memory.</li>
+          <li><strong>Explain</strong> the result in your own words. If you cannot, ask in GitHub Discussions.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Do not skip the lab</span>
+          <p>Reading a mode like <code>640</code> feels easy. Testing it as two real users is different. The lab creates only <code>lab*</code> names and removes them at the end.</p>
+        </div>
+
+        <div class="callout callout-danger">
+          <span class="callout-title">Never use 777 as a fix</span>
+          <p>If access fails, find the missing owner, group, or directory execute bit. <code>chmod 777</code> lets every account change the data and hides the real problem.</p>
+        </div>
+
+        <h2 id="reference">Day 2 references</h2>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Permissions</h3>
+            <p>Modes, chmod, chown, umask, ACLs, special bits, and a permission-denied checklist.</p>
+            <a class="card-link" href="reference/permissions.html">Open reference →</a>
+          </div>
+          <div class="card">
+            <h3>Glossary</h3>
+            <p>Short definitions for UID, GID, ACL, setgid, sudo, and more.</p>
+            <a class="card-link" href="reference/glossary.html">Open glossary →</a>
+          </div>
+          <div class="card">
+            <h3>Handbook</h3>
+            <p>The compact version of Day 2 for quick review.</p>
+            <a class="card-link" href="handbook.html">Open handbook →</a>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Need Day 1 first?</span>
+          <p>Day 2 uses paths and directory access from Day 1. If <code>/srv</code> and <code>/tmp</code> still feel unclear, review Day 1 before you start the lab.</p>
+          <p><a class="btn btn-small btn-secondary" href="day-01.html">Review Day 1</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="day-01.html">← Day 1</a>
+          <a href="lessons/0004-users-and-groups.html">Start Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

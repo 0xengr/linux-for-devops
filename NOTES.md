@@ -42,7 +42,9 @@
 
 ## Current build status
 
-- Day 1 is built and published: three lessons, one lab, references, and handbook section.
-- Day 1 learner lab is waiting for output.
-- Day 2 is not started.
+- Day 1 is built and published: three lessons, one lab, references, and handbook section. The learner reports Day 1 complete.
+- Day 2 is built and published: three lessons (users and groups, permission string, umask/ACL/sudo), one lab, a permissions reference, and four new Mermaid diagrams.
+- Day 2 learner lab is waiting for output.
+- Day 3 is not started. Build only after the learner asks.
+- Day 2 lab uses temporary `lab*` users and one short-lived sudoers file. Cleanup is part of the lab for safety.
 - A new session should read `MISSION.md`, `NOTES.md`, `PROGRESS.md`, and `learning-records/` before continuing.

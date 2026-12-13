@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>umask, ACLs, and sudo — Linux for DevOps</title>
+  <meta name="description" content="Learn safe access on a Linux server: umask defaults, setgid shared directories, ACLs for one person, sudo rules, and the sticky bit.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-02.html">Day 2</a>
+          <span>/</span>
+          <span>Lesson 3</span>
+        </div>
+        <span class="eyebrow">Day 2 · Lesson 3</span>
+        <h1>umask, ACLs, and sudo</h1>
+        <p class="lead">Normal permissions are not enough for a team. Learn how new files get their mode, how to share a directory safely, and how to give one person one extra power.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>20 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>How <code>umask</code> decides the mode of a new file or directory.</li>
+            <li>A safe recipe for a shared directory with <code>setgid</code>.</li>
+            <li>When to use an ACL instead of a new group.</li>
+            <li>How to give a narrow <code>sudo</code> power instead of full root.</li>
+          </ul>
+        </div>
+
+        <h2 id="umask">Where new permissions come from</h2>
+        <p>When a program creates a file, the kernel starts from a base mode and removes bits with the <strong>umask</strong>. The umask is a mask of permissions you do not want by default.</p>
+        <div class="code-block">
+          <pre><code>umask
+# 0022</code></pre>
+        </div>
+        <p>Files start at <code>666</code> (read and write for all). Directories start at <code>777</code> (read, write, and enter for all). Then the umask is removed.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>umask</th><th>New file</th><th>New directory</th><th>Typical use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>022</code></td><td><code>644</code></td><td><code>755</code></td><td>Normal single-user work.</td></tr>
+              <tr><td><code>002</code></td><td><code>664</code></td><td><code>775</code></td><td>Shared group directory.</td></tr>
+              <tr><td><code>077</code></td><td><code>600</code></td><td><code>700</code></td><td>Private files and directories.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The umask belongs to the shell or process. A change lasts only for that session unless you put it in a startup file.</p>
+        <div class="code-block">
+          <pre><code>umask 002
+touch shared.txt
+ls -l shared.txt
+# -rw-rw-r-- ... shared.txt</code></pre>
+        </div>
+
+        <h2 id="shared">A safe shared directory</h2>
+        <p>A common request: “Two people must write files in one directory, and the web server must read them.” The simple answer is not <code>chmod 777</code>. Use a group.</p>
+        <ol>
+          <li>Create a group for the app, such as <code>app</code>.</li>
+          <li>Add the people who need access: <code>usermod -aG app alice</code>.</li>
+          <li>Give the directory to the app user and the app group: <code>chown deploy:app /srv/shop</code>.</li>
+          <li>Set mode <code>2775</code>. The leading <code>2</code> is the setgid bit.</li>
+          <li>Use <code>umask 002</code> in the shared workflow, so new files are group-writable.</li>
+        </ol>
+        <div class="code-block">
+          <pre><code>sudo groupadd app
+sudo usermod -aG app alice
+sudo chown deploy:app /srv/shop
+sudo chmod 2775 /srv/shop
+ls -ld /srv/shop
+# drwxrwsr-x ... deploy app ... /srv/shop</code></pre>
+        </div>
+        <p>The <code>s</code> in the group execute position means <strong>setgid</strong>. On a directory, setgid makes new files and directories inherit the directory’s group. Without it, a file created by Alice may get group <code>alice</code>, and Bob may not be able to write it.</p>
+
+        <div class="callout">
+          <span class="callout-title">Why 2775 and not 777</span>
+          <p><code>777</code> lets every account on the server write and delete. <code>2775</code> keeps write access inside one group. It is a smaller door.</p>
+        </div>
+
+        <h2 id="acl">When a group is too much</h2>
+        <p>Sometimes one person needs access, but you do not want a new group. An <strong>ACL</strong> (access control list) adds named users or groups to a file without changing its owner or main group.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Show the ACL</td><td><code>getfacl</code></td><td><code>getfacl /srv/shop/logs</code></td></tr>
+              <tr><td>Give one user access</td><td><code>setfacl -m</code></td><td><code>setfacl -m u:alice:rwx /srv/shop/logs</code></td></tr>
+              <tr><td>Give one group access</td><td><code>setfacl -m</code></td><td><code>setfacl -m g:ops:rx /srv/shop/logs</code></td></tr>
+              <tr><td>Remove one user</td><td><code>setfacl -x</code></td><td><code>setfacl -x u:alice /srv/shop/logs</code></td></tr>
+              <tr><td>Set a default for new files</td><td><code>setfacl -d -m</code></td><td><code>setfacl -d -m u:alice:rwx /srv/shop/logs</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">
+          <pre><code>setfacl -m u:alice:rwx /srv/shop/logs
+getfacl /srv/shop/logs
+# user::rwx
+# user:alice:rwx
+# group::r-x
+# mask::rwx
+# other::r-x</code></pre>
+        </div>
+        <p>An ACL adds a <code>+</code> to the mode in <code>ls -l</code>. The <strong>mask</strong> limits the named entries. If an ACL seems ignored, read the mask line first.</p>
+
+        <h2 id="sudo">sudo with a narrow door</h2>
+        <p><code>sudo</code> runs one command as another user, usually root. It is not a password for everything. A good sudo rule names the exact command a person needs.</p>
+        <div class="code-block">
+          <pre><code>sudo -l
+# What can I run with sudo?</code></pre>
+        </div>
+        <p>Put local rules in <code>/etc/sudoers.d/</code>. Always edit them with <code>visudo</code>, which checks the syntax before saving.</p>
+        <div class="code-block">
+          <pre><code>sudo visudo -f /etc/sudoers.d/shop
+# alice ALL=(root) NOPASSWD: /usr/bin/systemctl restart shop</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Rule</th><th>What it allows</th><th>Risk</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>alice ALL=(ALL) ALL</code></td><td>Every command as root</td><td>Full admin. Avoid for app teams.</td></tr>
+              <tr><td><code>alice ALL=(root) /usr/bin/systemctl restart shop</code></td><td>One service restart</td><td>Small and clear.</td></tr>
+              <tr><td><code>alice ALL=(deploy) NOPASSWD: /usr/bin/id</code></td><td>One command as the app user</td><td>Useful for health checks.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-danger">
+          <span class="callout-title">Do not fix permissions with 777</span>
+          <p><code>chmod 777</code> is not a solution. It hides the real problem and lets any account change or delete data. Find the missing group, owner, or directory execute bit instead.</p>
+        </div>
+
+        <h2 id="special">Special bits in one minute</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Bit</th><th>Number</th><th>On a directory</th><th>On a file</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>setgid</td><td><code>2</code></td><td>New entries keep the directory group. Common for shared folders.</td><td>Run with the file’s group. Rare for app files.</td></tr>
+              <tr><td>sticky</td><td><code>1</code></td><td>Only the file owner or root can delete an entry. Used on <code>/tmp</code>.</td><td>Mostly ignored on modern Linux.</td></tr>
+              <tr><td>setuid</td><td><code>4</code></td><td>Usually no effect.</td><td>Run as the file owner. A setuid root program is a security risk.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">
+          <pre><code>ls -ld /tmp
+# drwxrwxrwt ... /tmp
+ls -l /usr/bin/passwd
+# -rwsr-xr-x ... /usr/bin/passwd</code></pre>
+        </div>
+        <p>The <code>t</code> on <code>/tmp</code> is the sticky bit. The <code>s</code> on <code>/usr/bin/passwd</code> is setuid. These are normal system examples. Do not add setuid to your own scripts.</p>
+
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="access-layers" role="img" aria-label="Layers of access: group, setgid, umask, ACL, and sudo"></div>
+          <noscript><p class="small muted">This diagram needs JavaScript. It shows five layers of access: group, setgid directory, umask, ACL, and a narrow sudo rule.</p></noscript>
+          <figcaption>Use the smallest layer that solves the problem. Start with a group, then setgid and umask, then an ACL, then a narrow sudo rule.</figcaption>
+        </figure>
+
+        <h2 id="production">A production example</h2>
+        <p>Your Node.js app runs as <code>deploy</code>. Alice deploys new code. Nginx must read the static files. The log directory must be writable by the app, and Alice needs to read it.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Path</th><th>Owner:group</th><th>Mode</th><th>Why</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/srv/shop</code></td><td><code>deploy:app</code></td><td><code>2775</code></td><td>Alice and deploy can work. New files keep group <code>app</code>.</td></tr>
+              <tr><td><code>/srv/shop/app.js</code></td><td><code>deploy:app</code></td><td><code>640</code></td><td>App can read. Group can read. Other cannot.</td></tr>
+              <tr><td><code>/srv/shop/logs</code></td><td><code>deploy:app</code></td><td><code>2775</code></td><td>App can write logs. Alice can read them.</td></tr>
+              <tr><td><code>/etc/shop.env</code></td><td><code>root:deploy</code></td><td><code>640</code></td><td>Secrets are not public. The app group can read.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="practice">Small practice</h2>
+        <p>These commands only read state. The full lab creates users and a shared directory.</p>
+        <div class="code-block">
+          <pre><code>umask
+getfacl /tmp | head -n 8
+ls -ld /tmp
+sudo -l</code></pre>
+        </div>
+        <p><strong>Ask:</strong> what file mode would your current umask create? Calculate it before you run <code>touch</code> and check with <code>ls -l</code>.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <p>Answer from memory. The feedback explains the answer.</p>
+
+        <form class="quiz" data-quiz data-answer="d" data-explanation="Files start at 666. umask 022 removes group write (2) and other write (2), leaving 644. Directories start at 777 and become 755.">
+          <fieldset>
+            <legend>1. With <code>umask 022</code>, what mode does a new file get?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>600</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>755</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>664</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>644</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="a" data-explanation="On a directory, setgid makes new files and subdirectories inherit the directory’s group. That keeps shared files in the team group.">
+          <fieldset>
+            <legend>2. What does setgid do on a shared directory?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>New entries inherit the directory group</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>New entries become owned by root</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>Only the owner can delete files</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Every user can write to the directory</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="A narrow rule names the exact command. Giving ALL commands as root is the same as giving away the server. Use the smallest command that solves the task.">
+          <fieldset>
+            <legend>3. Which sudo rule follows least privilege?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span><code>alice ALL=(ALL) ALL</code></span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span><code>alice ALL=(ALL) NOPASSWD: ALL</code></span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span><code>alice ALL=(root) /usr/bin/systemctl restart shop</code></span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span><code>%app ALL=(ALL) ALL</code></span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man1/setfacl.1.html"><code>man 1 setfacl</code></a> and <a href="https://man7.org/linux/man-pages/man1/getfacl.1.html"><code>man 1 getfacl</code></a> — ACL syntax and the mask.</p>
+          <p><a href="https://man7.org/linux/man-pages/man5/sudoers.5.html"><code>man 5 sudoers</code></a> — rule format and command matching.</p>
+          <p><a href="https://man7.org/linux/man-pages/man1/umask.1p.html"><code>man 1p umask</code></a> — how the mask is applied.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If an ACL or sudo rule does not behave as expected, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Include <code>getfacl</code> or <code>sudo -l</code> output. Remove real names and secrets first.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0005-read-permissions.html">← Lesson 2</a>
+          <a href="../labs/day-02-lab.html">Day 2 lab →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

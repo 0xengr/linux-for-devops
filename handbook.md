@@ -1,6 +1,6 @@
 # Linux for DevOps Handbook
 
-Version 0.2 — Day 1 complete
+Version 0.3 — Day 2 complete
 
 The short version of the course. Use it before you open a search engine.
 
@@ -93,6 +93,92 @@ less /etc/hosts      # read a file one page at a time
 - Lab: `docs/labs/day-01-lab.html`
 - Reference: `docs/reference/filesystem.html`
 
+## Day 2: Users and permissions
+
+### Identity
+
+Every process runs as a UID and belongs to groups. The kernel checks numbers, not names. `root` is UID `0` and bypasses normal checks.
+
+| Question | Command |
+|---|---|
+| Who am I, as numbers? | `id` |
+| What is my UID? | `id -u` |
+| What are all my groups? | `id -Gn` |
+| Read an account | `getent passwd <user>` |
+| Read a group | `getent group <group>` |
+
+`/etc/passwd` holds users. `/etc/group` holds groups and members. `/etc/shadow` holds password hashes and is readable only by root.
+
+### Mode anatomy
+
+```text
+-rw-r--r--  owner rw-  group r--  other r--
+d rwx r-x r-x          directory
+l rwx rwx rwx          symbolic link
+```
+
+| Letter | On a file | On a directory |
+|---|---|---|
+| `r` | Read contents | List names |
+| `w` | Change contents | Create, rename, delete entries |
+| `x` | Execute | Enter and traverse |
+
+Linux checks root, then owner, then group, then other. It stops at the first match. It does not combine the bits.
+
+### Common modes
+
+| Mode | Use |
+|---|---|
+| `600` | Private file, key, or secret. |
+| `640` | File read by one group. |
+| `644` | Public file that does not run. |
+| `755` | Public directory or program. |
+| `2775` | Shared directory with setgid. |
+| `1777` | Shared temp directory with sticky bit. |
+
+### Daily commands
+
+```bash
+chmod 640 app.js           # octal mode
+chmod u+x script.sh        # add owner execute
+sudo chown deploy:app app.js
+sudo usermod -aG app alice # append a group
+umask 002                  # group-writable defaults
+getfacl /srv/shop/logs     # show ACL
+sudo setfacl -m u:alice:rwx /srv/shop/logs
+sudo -l                    # show sudo rights
+sudo visudo -f /etc/sudoers.d/app
+```
+
+### Shared directory recipe
+
+```bash
+sudo groupadd app
+sudo usermod -aG app alice
+sudo chown -R deploy:app /srv/shop
+sudo chmod 2775 /srv/shop /srv/shop/logs
+umask 002
+```
+
+The leading `2` is setgid: new entries keep group `app`. `umask 002` makes new files group-writable. Do not use `777`.
+
+### Permission denied questions
+
+1. Which user runs the process? Check `id` or `ps -o user=`.
+2. Who owns the file? Check `ls -l` or `stat`.
+3. Which class matches: owner, group, or other?
+4. Can you enter every parent directory? Run `namei -l <path>`.
+5. Is an ACL or a read-only mount involved?
+
+### Full lessons and lab
+
+- Day 2 overview: `docs/day-02.html`
+- Lesson 1: `docs/lessons/0004-users-and-groups.html`
+- Lesson 2: `docs/lessons/0005-read-permissions.html`
+- Lesson 3: `docs/lessons/0006-umask-acl-and-sudo.html`
+- Lab: `docs/labs/day-02-lab.html`
+- Reference: `docs/reference/permissions.html`
+
 ## Next sections
 
-Days 2–7 will be added as the course is published.
+Days 3–7 will be added as the course is published.

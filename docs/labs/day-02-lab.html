@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 2 lab: users, groups, and permissions — Linux for DevOps</title>
+  <meta name="description" content="A safe Day 2 lab. Create two users and a group, build a shared directory with setgid, test ACLs, and add one narrow sudo rule.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-02.html">Day 2</a>
+          <span>/</span>
+          <span>Lab</span>
+        </div>
+        <span class="eyebrow">Day 2 · Lab</span>
+        <h1>Users, groups, and permissions</h1>
+        <p class="lead">Build a small shared app directory. Test it as two different users. Break it, fix it with an ACL, then add one narrow sudo rule. Try each step before you open the solution.</p>
+        <div class="meta-row">
+          <span>60–75 min</span>
+          <span>Ubuntu or Fedora</span>
+          <span>Needs sudo</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">Before you start</span>
+          <p>Read Lessons 1–3 first. This lab creates two temporary users, one group, and one directory. All names start with <code>lab</code>, so they are easy to remove. Run the cleanup at the end.</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Safety</span>
+          <p>You need <code>sudo</code>. Do not use the names of real people. Keep one root shell open while you edit the sudo rule: run <code>sudo -i</code> in a second terminal. If sudo breaks, use that shell to remove <code>/etc/sudoers.d/lab-alice</code>. Exit the root shell when you finish.</p>
+        </div>
+
+        <div class="toc">
+          <h2>Lab parts</h2>
+          <ol>
+            <li><a href="#part-1">Part 1: Read identity</a></li>
+            <li><a href="#part-2">Part 2: Create users and a group</a></li>
+            <li><a href="#part-3">Part 3: Build a shared directory</a></li>
+            <li><a href="#part-4">Part 4: Break it and fix it with an ACL</a></li>
+            <li><a href="#part-5">Part 5: One narrow sudo rule</a></li>
+            <li><a href="#part-6">Part 6: Read special bits</a></li>
+            <li><a href="#challenge">Challenge questions</a></li>
+            <li><a href="#cleanup">Cleanup</a></li>
+          </ol>
+        </div>
+
+        <h2 id="part-1">Part 1: Read identity</h2>
+        <p>No sudo in this part. You are collecting evidence.</p>
+        <ol class="lab-steps">
+          <li>
+            <h3>Who are you, as numbers?</h3>
+            <div class="code-block">
+              <pre><code>whoami
+id
+id -u
+id -gn
+id -Gn</code></pre>
+            </div>
+            <p><strong>Predict:</strong> which number is your UID? Which one is your primary GID?</p>
+            <p><strong>Notice:</strong> <code>id</code> shows <code>uid=</code>, <code>gid=</code>, and <code>groups=</code>. The first group in <code>groups=</code> is the primary group. The others are supplementary.</p>
+          </li>
+
+          <li>
+            <h3>Read an account record</h3>
+            <div class="code-block">
+              <pre><code>getent passwd "$USER"
+getent group sudo
+getent passwd www-data</code></pre>
+            </div>
+            <p><strong>Notice:</strong> Count the fields in the <code>passwd</code> line. There are seven. Find the UID, GID, home, and shell.</p>
+            <p><strong>Notice:</strong> <code>www-data</code> ends with <code>/usr/sbin/nologin</code>. The account can run a service but cannot log in.</p>
+          </li>
+
+          <li>
+            <h3>Which user runs process 1?</h3>
+            <div class="code-block">
+              <pre><code>ps -o user=,pid=,comm= -p 1</code></pre>
+            </div>
+            <p><strong>Ask:</strong> why does the first process need broad access? What would happen if it ran as a normal user?</p>
+          </li>
+        </ol>
+
+        <h2 id="part-2">Part 2: Create users and a group</h2>
+        <p>Now create a small team. Use the exact names below. They are temporary.</p>
+        <ol class="lab-steps">
+          <li>
+            <h3>Create the group</h3>
+            <div class="code-block">
+              <pre><code>sudo groupadd labapp
+getent group labapp</code></pre>
+            </div>
+            <p><strong>Predict:</strong> which GID did the system choose? It is usually above 1000.</p>
+          </li>
+
+          <li>
+            <h3>Create two users</h3>
+            <div class="code-block">
+              <pre><code>sudo useradd -m -s /bin/bash labdeploy
+sudo useradd -m -s /bin/bash labalice
+id labdeploy
+id labalice</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>-m</code> creates the home directory. <code>-s</code> sets the login shell. Each user gets a private primary group with the same name.</p>
+            <p><strong>Note:</strong> these users have no password. That is fine. You will switch to them with <code>sudo -u</code>, not SSH.</p>
+          </li>
+
+          <li>
+            <h3>Add both users to the app group</h3>
+            <div class="code-block">
+              <pre><code>sudo usermod -aG labapp labdeploy
+sudo usermod -aG labapp labalice
+id labdeploy
+id labalice</code></pre>
+            </div>
+            <p><strong>Predict:</strong> does each user keep their private group <em>and</em> get <code>labapp</code>?</p>
+            <p><strong>Notice:</strong> <code>groups=</code> now includes <code>labapp</code>. The <code>-a</code> in <code>-aG</code> is important. Without it, the old supplementary groups are replaced.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-3">Part 3: Build a shared directory</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Create the tree</h3>
+            <div class="code-block">
+              <pre><code>sudo mkdir -p /srv/lab-shop/logs
+sudo chown -R labdeploy:labapp /srv/lab-shop
+sudo chmod 2775 /srv/lab-shop /srv/lab-shop/logs
+ls -ld /srv/lab-shop /srv/lab-shop/logs</code></pre>
+            </div>
+            <p><strong>Predict:</strong> where will the <code>s</code> appear in the mode? What does the mode become?</p>
+            <p><strong>Notice:</strong> the mode is <code>drwxrwsr-x</code>. The <code>s</code> in the group position is setgid. New entries will inherit group <code>labapp</code>.</p>
+          </li>
+
+          <li>
+            <h3>Create a log as the app user</h3>
+            <div class="code-block">
+              <pre><code>sudo -u labdeploy bash -c 'umask 002; echo "from deploy" &gt; /srv/lab-shop/logs/deploy.log'
+ls -l /srv/lab-shop/logs/deploy.log</code></pre>
+            </div>
+            <p><strong>Predict:</strong> which group owns the new file? Can the group write it?</p>
+            <p><strong>Notice:</strong> the group is <code>labapp</code> because of setgid. The mode is <code>664</code> because of <code>umask 002</code>.</p>
+          </li>
+
+          <li>
+            <h3>Append as the second user</h3>
+            <div class="code-block">
+              <pre><code>sudo -u labalice bash -c 'echo "from alice" &gt;&gt; /srv/lab-shop/logs/deploy.log'
+cat /srv/lab-shop/logs/deploy.log</code></pre>
+            </div>
+            <p><strong>Notice:</strong> Alice can write because she is in <code>labapp</code>, and the group bits allow write. This is the shared workflow working.</p>
+          </li>
+
+          <li>
+            <h3>Create the app file</h3>
+            <div class="code-block">
+              <pre><code>sudo -u labdeploy bash -c 'umask 027; echo "console.log(1)" &gt; /srv/lab-shop/app.js'
+ls -l /srv/lab-shop/app.js</code></pre>
+            </div>
+            <p><strong>Predict:</strong> with <code>umask 027</code>, what mode does the file get?</p>
+            <p><strong>Notice:</strong> the mode is <code>640</code>: owner read and write, group read, other nothing. The owner is <code>labdeploy</code> and the group is <code>labapp</code>.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-4">Part 4: Break it and fix it with an ACL</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Remove group write from the log directory</h3>
+            <div class="code-block">
+              <pre><code>sudo chmod 2750 /srv/lab-shop/logs
+ls -ld /srv/lab-shop/logs
+sudo -u labalice bash -c 'echo "denied" &gt;&gt; /srv/lab-shop/logs/deploy.log'</code></pre>
+            </div>
+            <p><strong>Predict:</strong> the command fails. Which permission is missing?</p>
+            <p><strong>Notice:</strong> the mode is now <code>drwxr-s---</code>. Alice is in the group, but the group has <code>r-x</code>, no <code>w</code>. The shell prints <code>Permission denied</code>.</p>
+          </li>
+
+          <li>
+            <h3>Give one user access with an ACL</h3>
+            <div class="code-block">
+              <pre><code>sudo setfacl -m u:labalice:rwx /srv/lab-shop/logs
+getfacl /srv/lab-shop/logs
+ls -ld /srv/lab-shop/logs</code></pre>
+            </div>
+            <p><strong>Predict:</strong> will the group bits change? Will <code>ls -ld</code> show something new?</p>
+            <p><strong>Notice:</strong> <code>getfacl</code> shows a named user entry for <code>labalice</code>. The mode in <code>ls -ld</code> now ends with a <code>+</code>. The main group bits did not change.</p>
+          </li>
+
+          <li>
+            <h3>Test the ACL</h3>
+            <div class="code-block">
+              <pre><code>sudo -u labalice bash -c 'echo "via acl" &gt;&gt; /srv/lab-shop/logs/deploy.log'
+cat /srv/lab-shop/logs/deploy.log</code></pre>
+            </div>
+            <p><strong>Notice:</strong> Alice can write again, even though the group still has no write bit. The ACL gives her a separate entry.</p>
+          </li>
+
+          <li>
+            <h3>Remove the ACL and restore the group</h3>
+            <div class="code-block">
+              <pre><code>sudo setfacl -x u:labalice /srv/lab-shop/logs
+sudo chmod 2775 /srv/lab-shop/logs
+getfacl /srv/lab-shop/logs
+ls -ld /srv/lab-shop/logs</code></pre>
+            </div>
+            <p><strong>Notice:</strong> the named entry is gone. The <code>+</code> may stay while a mask entry remains; that is normal. Group write is restored with <code>2775</code>.</p>
+          </li>
+
+          <li>
+            <h3>Test the app file as two identities</h3>
+            <div class="code-block">
+              <pre><code>sudo -u labalice cat /srv/lab-shop/app.js
+sudo -u labalice bash -c 'echo "// change" &gt;&gt; /srv/lab-shop/app.js'
+sudo -u nobody cat /srv/lab-shop/app.js</code></pre>
+            </div>
+            <p><strong>Predict:</strong> which command works? Which two fail?</p>
+            <p><strong>Notice:</strong> Alice can read because she is in the group. She cannot write because the group bits are <code>r--</code>. <code>nobody</code> cannot read because the other bits are <code>---</code>.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-5">Part 5: One narrow sudo rule</h2>
+        <div class="callout callout-warn">
+          <span class="callout-title">Keep a root shell open</span>
+          <p>Open a second terminal and run <code>sudo -i</code>. Leave it open until the rule is removed. If a sudoers file is broken, you can still fix it from that shell. Do not close it early.</p>
+        </div>
+        <ol class="lab-steps">
+          <li>
+            <h3>See your current sudo rights</h3>
+            <div class="code-block">
+              <pre><code>sudo -l</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>sudo -l</code> lists the rules for your account. On EC2, the <code>ubuntu</code> user usually has full sudo.</p>
+          </li>
+
+          <li>
+            <h3>Write one rule</h3>
+            <div class="code-block">
+              <pre><code>echo 'labalice ALL=(root) NOPASSWD: /usr/bin/id' | sudo tee /etc/sudoers.d/lab-alice
+sudo chmod 440 /etc/sudoers.d/lab-alice
+sudo visudo -cf /etc/sudoers.d/lab-alice</code></pre>
+            </div>
+            <p><strong>Notice:</strong> <code>NOPASSWD</code> means no password prompt for this command. The rule names one exact binary: <code>/usr/bin/id</code>.</p>
+            <p><strong>Check:</strong> <code>visudo -cf</code> must print <code>parsed OK</code>. If it does not, remove the file from your root shell and try again.</p>
+          </li>
+
+          <li>
+            <h3>Test the allowed command</h3>
+            <div class="code-block">
+              <pre><code>sudo -u labalice sudo -n /usr/bin/id</code></pre>
+            </div>
+            <p><strong>Predict:</strong> which UID will the inner command show?</p>
+            <p><strong>Notice:</strong> it shows <code>uid=0(root)</code>. The outer sudo switches to Alice. The inner sudo uses Alice’s rule to run as root.</p>
+          </li>
+
+          <li>
+            <h3>Test a command that is not allowed</h3>
+            <div class="code-block">
+              <pre><code>sudo -u labalice sudo -n /usr/bin/whoami</code></pre>
+            </div>
+            <p><strong>Notice:</strong> the command fails. Alice has one power, not full root. This is least privilege in action.</p>
+          </li>
+
+          <li>
+            <h3>Remove the rule now</h3>
+            <div class="code-block">
+              <pre><code>sudo rm /etc/sudoers.d/lab-alice
+sudo -l -U labalice</code></pre>
+            </div>
+            <p><strong>Notice:</strong> the rule is gone. Do not leave test sudo rules on a server.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-6">Part 6: Read special bits</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Sticky bit on /tmp</h3>
+            <div class="code-block">
+              <pre><code>ls -ld /tmp</code></pre>
+            </div>
+            <p><strong>Notice:</strong> the mode ends with <code>t</code>. In a shared writable directory, the sticky bit stops other users from deleting your files.</p>
+          </li>
+
+          <li>
+            <h3>Setuid on a system program</h3>
+            <div class="code-block">
+              <pre><code>ls -l /usr/bin/passwd</code></pre>
+            </div>
+            <p><strong>Notice:</strong> the owner execute bit is <code>s</code>, not <code>x</code>. The program runs with the owner’s power so a normal user can update their own password. Do not add this bit to your own scripts.</p>
+          </li>
+        </ol>
+
+        <h2 id="challenge">Challenge questions</h2>
+        <p>Try each question first. Then open the solution.</p>
+
+        <h3>1. Root and you</h3>
+        <p>Which UID does <code>root</code> have? Which command shows your own UID?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p><code>root</code> is UID <code>0</code>. Use <code>id -u</code> to print your own UID. A normal user is often UID <code>1000</code>.</p>
+          </div>
+        </details>
+
+        <h3>2. Add without losing groups</h3>
+        <p>You must add <code>alice</code> to the <code>app</code> group. She is already in <code>docker</code>. Which command is safe, and why?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <div class="code-block">
+              <pre><code>sudo usermod -aG app alice</code></pre>
+            </div>
+            <p>The <code>-a</code> means append. Without it, <code>usermod -G app alice</code> replaces all supplementary groups, so Alice would lose <code>docker</code>.</p>
+          </div>
+        </details>
+
+        <h3>3. Read, write, or nothing?</h3>
+        <p>A file has owner <code>deploy</code>, group <code>app</code>, and mode <code>640</code>. Alice is in <code>app</code>. Can she read the file? Can she write it? What about a user who is not in <code>app</code>?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>Alice can read, because the group bits are <code>r--</code>. She cannot write, because the group bits have no <code>w</code>. A user outside <code>app</code> gets no access: the other bits are <code>---</code>.</p>
+          </div>
+        </details>
+
+        <h3>4. Two modes, same number</h3>
+        <p>Why is mode <code>755</code> useful on a directory but often wrong on a data file?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>On a directory, <code>x</code> lets people enter and reach files below. On a file, <code>x</code> means “run this as a program.” A data file does not need execute permission, and adding it increases risk for no benefit.</p>
+          </div>
+        </details>
+
+        <h3>5. Calculate a umask</h3>
+        <p>With <code>umask 027</code>, what modes do a new file and a new directory get?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>File: <code>666</code> minus the mask gives <code>640</code>. Directory: <code>777</code> minus the mask gives <code>750</code>. The group can read but not write, and other has no access.</p>
+          </div>
+        </details>
+
+        <h3>6. Why setgid and not 777?</h3>
+        <p>A team needs to write files in one directory. Why is <code>chmod 2775</code> with a group better than <code>chmod 777</code>?</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p><code>2775</code> limits write access to one group and gives new files the right group through setgid. <code>777</code> lets every account on the server write and delete files. It also hides the real ownership problem.</p>
+          </div>
+        </details>
+
+        <h2 id="problems">If something fails</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Message</th><th>What to do</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>useradd: user 'labdeploy' already exists</code></td><td>You ran the step twice. Check with <code>id labdeploy</code>, or remove the user in cleanup and start again.</td></tr>
+              <tr><td><code>usermod: group 'labapp' does not exist</code></td><td>Create the group first: <code>sudo groupadd labapp</code>.</td></tr>
+              <tr><td><code>setfacl: command not found</code></td><td>Install the ACL tools: <code>sudo apt install acl</code> on Ubuntu. On Fedora: <code>sudo dnf install acl</code>.</td></tr>
+              <tr><td><code>Permission denied</code> when Alice writes after <code>chmod 2750</code></td><td>This is expected. It is the failure you fix in Part 4.</td></tr>
+              <tr><td><code>sudo: a password is required</code></td><td>The rule did not match. Run <code>sudo -l -U labalice</code> and check the exact command path.</td></tr>
+              <tr><td><code>visudo: syntax error</code></td><td>Do not close your root shell. Remove <code>/etc/sudoers.d/lab-alice</code> from that shell, then write the rule again.</td></tr>
+              <tr><td><code>Operation not permitted</code> on a hard link</td><td>Not part of this lab. Use a file inside the same directory tree.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="cleanup">Cleanup</h2>
+        <p>Remove only the lab users, group, directory, and sudo rule:</p>
+        <div class="code-block">
+          <pre><code>sudo rm -f /etc/sudoers.d/lab-alice
+sudo rm -rf /srv/lab-shop
+sudo userdel -r labdeploy
+sudo userdel -r labalice
+sudo groupdel labapp</code></pre>
+        </div>
+        <div class="callout callout-danger">
+          <span class="callout-title">Check every path</span>
+          <p>These commands delete data. Confirm that every name starts with <code>lab</code>. Never run <code>rm -rf /srv</code> or <code>userdel</code> on your own account. Exit the root shell from Part 5 when you finish.</p>
+        </div>
+
+        <h2 id="done">Done checklist</h2>
+        <ul class="checklist">
+          <li>I used <code>id</code> to read UID, GID, and groups.</li>
+          <li>I read a line from <code>/etc/passwd</code> and <code>/etc/group</code>.</li>
+          <li>I created two users and added both to one group.</li>
+          <li>I used <code>-aG</code> and can explain why.</li>
+          <li>I built a shared directory with mode <code>2775</code>.</li>
+          <li>I saw setgid give a new file the group <code>labapp</code>.</li>
+          <li>I used an ACL to give one user access.</li>
+          <li>I removed the ACL and restored the group mode.</li>
+          <li>I added and removed one narrow sudo rule.</li>
+          <li>I found the sticky bit on <code>/tmp</code> and setuid on <code>/usr/bin/passwd</code>.</li>
+        </ul>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Day 2 complete</span>
+          <p>If you can explain owner, group, other, the three permission checks, and the shared directory recipe without notes, you are ready for Day 3: processes and resource management.</p>
+          <p><a class="btn btn-small" href="../day-02.html">Review Day 2</a> <a class="btn btn-small btn-secondary" href="../reference/permissions.html">Permissions reference</a></p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>Tell me which step was confusing in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove real user names, secrets, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../lessons/0006-umask-acl-and-sudo.html">← Lesson 3</a>
+          <a href="../reference/permissions.html">Permissions reference →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Read the permission string — Linux for DevOps</title>
+  <meta name="description" content="Learn to read Linux file permissions. Understand rwx, owner, group, other, chmod, chown, and why directory permissions work differently.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-02.html">Day 2</a>
+          <span>/</span>
+          <span>Lesson 2</span>
+        </div>
+        <span class="eyebrow">Day 2 · Lesson 2</span>
+        <h1>Read the permission string</h1>
+        <p class="lead">The first column of <code>ls -l</code> is not noise. It is a short sentence about who can read, write, and enter a file. Learn to read it in one pass.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>20 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>How to read every part of a permission string.</li>
+            <li>Why <code>x</code> means something different on a directory.</li>
+            <li>How to change permissions with <code>chmod</code> and ownership with <code>chown</code>.</li>
+          </ul>
+        </div>
+
+        <h2 id="line">One line, four questions</h2>
+        <p>Run <code>ls -l</code> and you get a line like this:</p>
+        <div class="code-block">
+          <pre><code>-rw-r--r-- 1 deploy devs 512 Dec 13 10:00 app.js</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Part</th><th>Example</th><th>Question it answers</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Type</td><td><code>-</code></td><td>Is this a file, directory, or link?</td></tr>
+              <tr><td>Owner bits</td><td><code>rw-</code></td><td>What can the owner do?</td></tr>
+              <tr><td>Group bits</td><td><code>r--</code></td><td>What can the group do?</td></tr>
+              <tr><td>Other bits</td><td><code>r--</code></td><td>What can everyone else do?</td></tr>
+              <tr><td>Owner and group</td><td><code>deploy devs</code></td><td>Who owns it, and which group is attached?</td></tr>
+              <tr><td>Size, date, name</td><td><code>512 Dec 13 10:00 app.js</code></td><td>How big, how old, and what is it called?</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>The first character is the file type:</p>
+        <ul>
+          <li><code>-</code> means a normal file.</li>
+          <li><code>d</code> means a directory.</li>
+          <li><code>l</code> means a symbolic link.</li>
+        </ul>
+
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="permission-bits" role="img" aria-label="A permission string split into type, owner, group, and other parts"></div>
+          <noscript><p class="small muted">This diagram needs JavaScript. It shows how one ls -l line splits into type, owner bits, group bits, and other bits.</p></noscript>
+          <figcaption>Read the string in four parts: type, owner, group, other. Each permission part has three positions: read, write, execute.</figcaption>
+        </figure>
+
+        <h2 id="rwx">What r, w, and x mean</h2>
+        <p>The letters have different meanings on files and directories. This is the part most people miss.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Letter</th><th>On a file</th><th>On a directory</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>r</code> (read)</td><td>Open and read the contents.</td><td>List the names inside.</td></tr>
+              <tr><td><code>w</code> (write)</td><td>Change the contents.</td><td>Create, rename, or delete entries.</td></tr>
+              <tr><td><code>x</code> (execute)</td><td>Run it as a program or script.</td><td>Enter it and reach paths below it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Deleting a file depends on the directory</span>
+          <p>To delete <code>/srv/app/app.js</code>, you need write permission on <code>/srv/app</code>, not on <code>app.js</code>. The directory holds the names. Removing a name is a directory change.</p>
+        </div>
+
+        <p>A directory without <code>x</code> is a locked door. You may know the names inside, but you cannot open a file below it. For example, mode <code>644</code> on a directory lets you list names but not enter.</p>
+
+        <h2 id="check">How Linux chooses the bits</h2>
+        <p>Linux does not add the owner, group, and other permissions together. It uses the first match only:</p>
+        <ol>
+          <li>If the process UID is <code>0</code>, allow it. Root bypasses normal checks.</li>
+          <li>If the process UID is the file owner, use the owner bits.</li>
+          <li>If the process is in the file group, use the group bits.</li>
+          <li>Otherwise, use the other bits.</li>
+        </ol>
+        <p>This is why a file with mode <code>640</code> and group read does not give write to the owner if the owner bits lack <code>w</code>. The first match wins.</p>
+
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="permission-check" role="img" aria-label="Flowchart of the Linux permission check: root, owner, group, then other"></div>
+          <noscript><p class="small muted">This diagram needs JavaScript. It shows the permission check order: root, then owner, then group, then other.</p></noscript>
+          <figcaption>Linux stops at the first match. It does not combine the owner, group, and other bits.</figcaption>
+        </figure>
+
+        <h2 id="chmod">Change permissions with chmod</h2>
+        <p>There are two ways to write the mode. Both do the same job.</p>
+
+        <h3>Symbolic mode</h3>
+        <p>Use <code>u</code> for owner (user), <code>g</code> for group, <code>o</code> for other, and <code>a</code> for all three. Use <code>+</code> to add, <code>-</code> to remove, and <code>=</code> to set exactly.</p>
+        <div class="code-block">
+          <pre><code>chmod u+x deploy.sh      # owner can execute
+chmod g-w notes.txt      # group cannot write
+chmod o=r notes.txt      # other can only read
+chmod a+r public.txt     # everyone can read</code></pre>
+        </div>
+
+        <h3>Octal mode</h3>
+        <p>Each permission has a number: read <code>4</code>, write <code>2</code>, execute <code>1</code>. Add them for each part.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Mode</th><th>Owner</th><th>Group</th><th>Other</th><th>Common use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>600</code></td><td><code>rw-</code></td><td><code>---</code></td><td><code>---</code></td><td>Private file, such as a key or secret.</td></tr>
+              <tr><td><code>640</code></td><td><code>rw-</code></td><td><code>r--</code></td><td><code>---</code></td><td>App file that a group may read.</td></tr>
+              <tr><td><code>644</code></td><td><code>rw-</code></td><td><code>r--</code></td><td><code>r--</code></td><td>Normal public file, such as HTML.</td></tr>
+              <tr><td><code>700</code></td><td><code>rwx</code></td><td><code>---</code></td><td><code>---</code></td><td>Private directory or script.</td></tr>
+              <tr><td><code>755</code></td><td><code>rwx</code></td><td><code>r-x</code></td><td><code>r-x</code></td><td>Public directory or executable program.</td></tr>
+              <tr><td><code>775</code></td><td><code>rwx</code></td><td><code>rwx</code></td><td><code>r-x</code></td><td>Shared directory for one team.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">
+          <pre><code>chmod 640 app.js
+chmod 755 /srv/app
+ls -l app.js</code></pre>
+        </div>
+
+        <h2 id="chown">Change the owner and group</h2>
+        <p>Permissions say what is allowed. Ownership says who the rules apply to. Use <code>chown</code> for both values:</p>
+        <div class="code-block">
+          <pre><code>sudo chown deploy app.js           # change owner
+sudo chown deploy:devs app.js      # change owner and group
+sudo chgrp devs app.js             # change only the group</code></pre>
+        </div>
+        <p>You normally need <code>sudo</code> to give a file to another user. A normal user can change the group only to a group they belong to.</p>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">A safe way to think about it</span>
+          <p>Ownership answers “whose rules apply?” Permissions answer “what may they do?” Check both when a file gives <code>Permission denied</code>.</p>
+        </div>
+
+        <h2 id="practice">Small practice</h2>
+        <p>This practice only uses <code>/tmp</code>. It does not need <code>sudo</code>.</p>
+        <div class="code-block">
+          <pre><code>mkdir -p /tmp/linux-day2-modes
+cd /tmp/linux-day2-modes
+echo "hello modes" &gt; note.txt
+ls -l note.txt
+
+chmod 600 note.txt
+ls -l note.txt
+
+chmod u+x,g+r,o-r note.txt
+ls -l note.txt
+
+stat -c '%a %U %G %n' note.txt</code></pre>
+        </div>
+        <p><strong>Predict:</strong> after <code>chmod 600</code>, can the group read the file? Can other users read it?</p>
+        <p><strong>Notice:</strong> <code>stat -c '%a'</code> prints the octal mode. This is faster than reading the letters when you compare two files.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <p>Answer from memory. The feedback explains the answer.</p>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="The last three positions are the other bits. r-- allows read only. There is no w or x, so other users cannot write or execute the file.">
+          <fieldset>
+            <legend>1. In <code>-rw-r-----</code>, what can “other” do?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>Read only</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>Write only</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Nothing at all</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Execute only</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="6 is rw- for the owner, 4 is r-- for the group, and 0 is --- for other. So the owner can read and write, the group can read, and other has no access.">
+          <fieldset>
+            <legend>2. What does mode <code>640</code> mean?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>Owner reads, group writes, other executes</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>Owner reads and writes, group reads, other nothing</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>Owner reads only, group reads and writes, other reads</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Everyone reads, only the owner writes</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="d" data-explanation="On a directory, x is the right to enter it and reach paths below it. r lists names. w creates, renames, or deletes entries.">
+          <fieldset>
+            <legend>3. What does <code>x</code> allow on a directory?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>List the names inside</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>Create new files inside</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>Delete files inside</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>Enter it and reach files below</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man1/chmod.1.html"><code>man 1 chmod</code></a> — symbolic and octal modes, with examples.</p>
+          <p><a href="https://man7.org/linux/man-pages/man1/chown.1.html"><code>man 1 chown</code></a> — owner and group changes.</p>
+          <p><a href="https://man7.org/linux/man-pages/man7/path_resolution.7.html"><code>man 7 path_resolution</code></a> — how directory execute permission affects path lookup.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a mode looks correct but access still fails, the parent directory may be the problem. Ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a> and include <code>namei -l &lt;path&gt;</code> output.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0004-users-and-groups.html">← Lesson 1</a>
+          <a href="0006-umask-acl-and-sudo.html">Lesson 3: umask, ACLs, and sudo →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

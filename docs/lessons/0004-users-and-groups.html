@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Users and groups: who is this process? — Linux for DevOps</title>
+  <meta name="description" content="Learn how Linux identifies users and groups. Read /etc/passwd and /etc/group, understand UIDs and GIDs, and see why services should not run as root.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-02.html">Day 2</a>
+          <span>/</span>
+          <span>Lesson 1</span>
+        </div>
+        <span class="eyebrow">Day 2 · Lesson 1</span>
+        <h1>Users and groups: who is this process?</h1>
+        <p class="lead">On a server, “who are you?” is not a social question. It is a number. Learn how Linux maps that number to a user, a group, and a set of permissions.</p>
+        <div class="meta-row">
+          <span>15 min read</span>
+          <span>15 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>Why every process runs as a user, even when no person is logged in.</li>
+            <li>How to read <code>/etc/passwd</code> and <code>/etc/group</code>.</li>
+            <li>The difference between a primary group and a supplementary group.</li>
+          </ul>
+        </div>
+
+        <h2 id="numbers">One name, one number</h2>
+        <p>You log in with a name, such as <code>ubuntu</code>. The kernel does not use the name. It uses a <strong>UID</strong> (user ID), which is a number. Each UID also has a primary <strong>GID</strong> (group ID).</p>
+        <p>The name exists for people. The number is what the system checks.</p>
+        <div class="code-block">
+          <pre><code>whoami
+# ubuntu
+
+id
+# uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu),27(sudo)
+
+id -u
+# 1000</code></pre>
+        </div>
+        <p>There is one special account: <code>root</code>. Its UID is <code>0</code>. UID 0 can bypass normal permission checks. That is why you do not run an internet-facing app as root.</p>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Do not use root for normal work</span>
+          <p>When an app runs as root, a bug in the app becomes a bug in the whole server. Run each app as its own user with only the access it needs. This is called <strong>least privilege</strong>.</p>
+        </div>
+
+        <h2 id="records">Where the accounts live</h2>
+        <p>Three text files hold the account data. They are plain files, not a database.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>File</th><th>Who can read it</th><th>What it holds</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/etc/passwd</code></td><td>Everyone</td><td>User name, UID, primary GID, home directory, login shell.</td></tr>
+              <tr><td><code>/etc/group</code></td><td>Everyone</td><td>Group name, GID, and member user names.</td></tr>
+              <tr><td><code>/etc/shadow</code></td><td>Root only</td><td>Password hashes and password aging rules.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Look at one line from <code>/etc/passwd</code>:</p>
+        <div class="code-block">
+          <pre><code>grep '^ubuntu:' /etc/passwd
+# ubuntu:x:1000:1000:Ubuntu:/home/ubuntu:/bin/bash</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Field</th><th>Example</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Name</td><td><code>ubuntu</code></td><td>The login name.</td></tr>
+              <tr><td>Password</td><td><code>x</code></td><td>The real hash is in <code>/etc/shadow</code>.</td></tr>
+              <tr><td>UID</td><td><code>1000</code></td><td>The number the kernel uses.</td></tr>
+              <tr><td>GID</td><td><code>1000</code></td><td>The primary group.</td></tr>
+              <tr><td>Comment</td><td><code>Ubuntu</code></td><td>A description. Often empty.</td></tr>
+              <tr><td>Home</td><td><code>/home/ubuntu</code></td><td>The directory for this user’s files.</td></tr>
+              <tr><td>Shell</td><td><code>/bin/bash</code></td><td>The program started at login.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>A line from <code>/etc/group</code> looks like this:</p>
+        <div class="code-block">
+          <pre><code>grep '^sudo:' /etc/group
+# sudo:x:27:ubuntu</code></pre>
+        </div>
+        <p>This means: the group <code>sudo</code> has GID <code>27</code>, and user <code>ubuntu</code> is a member.</p>
+
+        <h2 id="groups">Primary and supplementary groups</h2>
+        <p>Every user has one <strong>primary group</strong>. It is the GID in <code>/etc/passwd</code>. A user can also be in extra groups, called <strong>supplementary groups</strong>. They are listed in <code>/etc/group</code>.</p>
+        <div class="code-block">
+          <pre><code>id -gn
+# ubuntu
+
+id -Gn
+# ubuntu sudo</code></pre>
+        </div>
+        <p>Why two kinds? The primary group is the default owner group for new files. The supplementary groups give extra access. When Linux checks file permissions, it checks all of your groups, not only the primary one.</p>
+
+        <div class="callout">
+          <span class="callout-title">The important rule</span>
+          <p>Add a user to an existing group with <code>usermod -aG &lt;group&gt; &lt;user&gt;</code>. The <code>-a</code> means “append.” Without it, <code>-G</code> replaces the user’s other supplementary groups.</p>
+        </div>
+
+        <h2 id="services">Users that never log in</h2>
+        <p>Many accounts exist to run services, not to serve people. For example, the web server user on Ubuntu is <code>www-data</code>.</p>
+        <div class="code-block">
+          <pre><code>getent passwd www-data
+# www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin</code></pre>
+        </div>
+        <p>The shell is <code>/usr/sbin/nologin</code>. That is a program that refuses a login. The account can still own files and run a process.</p>
+        <p>This is the pattern for your own app:</p>
+        <ul>
+          <li>Create a user such as <code>deploy</code>.</li>
+          <li>Let <code>deploy</code> own the app files.</li>
+          <li>Run the app process as <code>deploy</code>.</li>
+          <li>Give <code>deploy</code> only the extra groups it needs.</li>
+        </ul>
+
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="identity-map" role="img" aria-label="Users map to UIDs, account records in passwd, group, and shadow, and group membership"></div>
+          <noscript><p class="small muted">This diagram needs JavaScript. It shows how users map to UIDs, how /etc/passwd and /etc/group store accounts, and how groups connect users.</p></noscript>
+          <figcaption>Names are for people. UIDs and GIDs are for the kernel. Groups let you grant access to many users without editing every file.</figcaption>
+        </figure>
+
+        <h2 id="practice">Small practice</h2>
+        <p>Run these on your server. They only read data.</p>
+        <div class="code-block">
+          <pre><code>id
+getent passwd "$USER"
+getent group sudo
+getent passwd www-data
+ps -o user=,pid=,comm= -p 1</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which user runs process 1? On Ubuntu it is usually <code>root</code>. Why is that expected? Because process 1 starts the rest of the system and needs broad access.</p>
+        <p><strong>Ask:</strong> does <code>www-data</code> have a login shell? What does that tell you about the account?</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <p>Answer from memory. The feedback explains the answer.</p>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="root is always UID 0. UID 0 can bypass normal permission checks, so it must be protected.">
+          <fieldset>
+            <legend>1. Which UID belongs to <code>root</code>?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>UID 1</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>UID 0</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>UID 1000</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>UID 65534</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="/etc/group lists each group, its GID, and its member users. /etc/passwd holds the primary GID but not the member list.">
+          <fieldset>
+            <legend>2. Where are group members listed?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>In /etc/passwd</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>In /etc/shadow</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>In /etc/group</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>In /etc/hosts</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="a" data-explanation="The -a flag appends the group. Without it, -G replaces all other supplementary groups, which can remove access by mistake.">
+          <fieldset>
+            <legend>3. What does <code>usermod -aG app alice</code> do?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>Adds alice to app and keeps her other groups</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>Creates the app group and adds alice</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>Removes alice from every other group</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>Changes alice’s primary group to app</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man5/passwd.5.html"><code>man 5 passwd</code></a> — the fields in <code>/etc/passwd</code>.</p>
+          <p><a href="https://man7.org/linux/man-pages/man5/group.5.html"><code>man 5 group</code></a> — the fields in <code>/etc/group</code>.</p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/security/user-management/"><code>Ubuntu Server: user management</code></a> — how Ubuntu creates and manages users and groups.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If <code>id</code> shows an account or group you do not know, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the output. Do not paste passwords or private keys.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../day-02.html">← Day 2 overview</a>
+          <a href="0005-read-permissions.html">Lesson 2: Read permissions →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

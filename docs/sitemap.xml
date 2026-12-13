@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://0xengr.github.io/linux-for-devops/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://0xengr.github.io/linux-for-devops/start-here.html</loc>
@@ -10,7 +10,11 @@
   </url>
   <url>
     <loc>https://0xengr.github.io/linux-for-devops/day-01.html</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/day-02.html</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://0xengr.github.io/linux-for-devops/calendar.html</loc>
@@ -29,19 +33,39 @@
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0004-users-and-groups.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0005-read-permissions.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0006-umask-acl-and-sudo.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
     <loc>https://0xengr.github.io/linux-for-devops/labs/day-01-lab.html</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-02-lab.html</loc>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://0xengr.github.io/linux-for-devops/reference/filesystem.html</loc>
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
+    <loc>https://0xengr.github.io/linux-for-devops/reference/permissions.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
     <loc>https://0xengr.github.io/linux-for-devops/reference/glossary.html</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-13</lastmod>
   </url>
   <url>
     <loc>https://0xengr.github.io/linux-for-devops/handbook.html</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-13</lastmod>
   </url>
 </urlset>

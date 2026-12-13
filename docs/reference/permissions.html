@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Permissions quick reference — Linux for DevOps</title>
+  <meta name="description" content="A printable Linux permissions reference: users, groups, rwx, chmod, chown, umask, ACLs, special bits, sudo, and a permission-denied checklist.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Reference</span>
+          <span>/</span>
+          <span>Permissions</span>
+        </div>
+        <span class="eyebrow">Reference</span>
+        <h1>Permissions quick reference</h1>
+        <p class="lead">Keep this page open while you debug access. It covers identity, modes, chmod, chown, umask, ACLs, special bits, and sudo.</p>
+        <div class="meta-row">
+          <span>Quick lookup</span>
+          <span>Print friendly</span>
+          <span>Day 2</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <h2 id="identity">Identity</h2>
+        <p>Every process runs as a UID and belongs to one or more groups. The kernel checks numbers, not names.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Example output</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Who am I?</td><td><code>whoami</code></td><td><code>ubuntu</code></td></tr>
+              <tr><td>What are my UID, GID, and groups?</td><td><code>id</code></td><td><code>uid=1000(ubuntu) gid=1000(ubuntu) groups=...</code></td></tr>
+              <tr><td>What is my UID?</td><td><code>id -u</code></td><td><code>1000</code></td></tr>
+              <tr><td>What is my primary group?</td><td><code>id -gn</code></td><td><code>ubuntu</code></td></tr>
+              <tr><td>What are all my group names?</td><td><code>id -Gn</code></td><td><code>ubuntu sudo docker</code></td></tr>
+              <tr><td>Read an account record</td><td><code>getent passwd &lt;user&gt;</code></td><td><code>deploy:x:1002:1002::/home/deploy:/bin/bash</code></td></tr>
+              <tr><td>Read a group record</td><td><code>getent group &lt;group&gt;</code></td><td><code>app:x:1003:deploy,alice</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>root</code> is UID <code>0</code>. UID 0 bypasses normal permission checks.</p>
+
+        <h2 id="mode">Mode anatomy</h2>
+        <div class="code-block">
+          <pre><code>-rw-r--r-- 1 deploy app 512 Dec 13 10:00 app.js
+│└┬┘└┬┘└┬┘
+│ │  │  └── other: r--
+│ │  └───── group: r--
+│ └──────── owner: rw-
+└────────── type: - file, d directory, l symlink</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Letter</th><th>Number</th><th>On a file</th><th>On a directory</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>r</code></td><td>4</td><td>Read contents</td><td>List names</td></tr>
+              <tr><td><code>w</code></td><td>2</td><td>Change contents</td><td>Create, rename, delete entries</td></tr>
+              <tr><td><code>x</code></td><td>1</td><td>Execute</td><td>Enter and traverse</td></tr>
+              <tr><td><code>-</code></td><td>0</td><td>No permission</td><td>No permission</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The check order is: root, owner, group, other. Linux stops at the first match and does not combine the bits.</p>
+
+        <h2 id="common">Common modes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Mode</th><th>Letters</th><th>Use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>600</code></td><td><code>rw-------</code></td><td>Private file, key, or secret.</td></tr>
+              <tr><td><code>640</code></td><td><code>rw-r-----</code></td><td>App file or secret read by one group.</td></tr>
+              <tr><td><code>644</code></td><td><code>rw-r--r--</code></td><td>Public file that does not run.</td></tr>
+              <tr><td><code>700</code></td><td><code>rwx------</code></td><td>Private directory or script.</td></tr>
+              <tr><td><code>750</code></td><td><code>rwxr-x---</code></td><td>Directory shared with one group.</td></tr>
+              <tr><td><code>755</code></td><td><code>rwxr-xr-x</code></td><td>Public directory or program.</td></tr>
+              <tr><td><code>775</code></td><td><code>rwxrwxr-x</code></td><td>Group-writable directory.</td></tr>
+              <tr><td><code>2775</code></td><td><code>rwxrwsr-x</code></td><td>Shared directory; new files keep the group.</td></tr>
+              <tr><td><code>1777</code></td><td><code>rwxrwxrwt</code></td><td>Shared temp directory; sticky bit protects files.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="commands">chmod and chown</h2>
+        <div class="code-block">
+          <pre><code>chmod u+x script.sh        # add owner execute
+chmod g-w shared.txt       # remove group write
+chmod o=r public.txt       # set other to read only
+chmod a+r notes.txt        # add read for all
+chmod 640 app.js           # octal mode
+chmod -R 755 /srv/app      # recursive; use with care
+
+sudo chown deploy app.js        # owner
+sudo chown deploy:app app.js    # owner and group
+sudo chgrp app app.js           # group only</code></pre>
+        </div>
+        <p>Use <code>chmod -R</code> carefully. It can make private files public or remove execute from directories. Check the path before you press Enter.</p>
+
+        <h2 id="umask">umask</h2>
+        <p>New files start at <code>666</code>. New directories start at <code>777</code>. The umask removes bits.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>umask</th><th>New file</th><th>New directory</th><th>Use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>022</code></td><td><code>644</code></td><td><code>755</code></td><td>Normal single-user work.</td></tr>
+              <tr><td><code>002</code></td><td><code>664</code></td><td><code>775</code></td><td>Shared group work.</td></tr>
+              <tr><td><code>027</code></td><td><code>640</code></td><td><code>750</code></td><td>Group read, no other access.</td></tr>
+              <tr><td><code>077</code></td><td><code>600</code></td><td><code>700</code></td><td>Private files and directories.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">
+          <pre><code>umask              # show current mask
+umask 002          # change for this shell
+touch test.txt
+ls -l test.txt     # -rw-rw-r--</code></pre>
+        </div>
+
+        <h2 id="shared">Shared directory recipe</h2>
+        <div class="code-block">
+          <pre><code>sudo groupadd app
+sudo usermod -aG app alice
+sudo usermod -aG app deploy
+sudo chown -R deploy:app /srv/shop
+sudo chmod 2775 /srv/shop /srv/shop/logs
+umask 002</code></pre>
+        </div>
+        <ul>
+          <li><code>-aG</code> appends the group. Without <code>-a</code>, other groups are replaced.</li>
+          <li>The leading <code>2</code> in <code>2775</code> is setgid. New files keep group <code>app</code>.</li>
+          <li><code>umask 002</code> makes new files group-writable.</li>
+          <li>Do not use <code>777</code>. It lets every account write and delete.</li>
+        </ul>
+
+        <h2 id="acl">ACLs</h2>
+        <p>An ACL adds named users or groups to one file or directory without changing the owner or main group.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Task</th><th>Command</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Show the ACL</td><td><code>getfacl &lt;path&gt;</code></td></tr>
+              <tr><td>Give a user access</td><td><code>setfacl -m u:alice:rwx &lt;path&gt;</code></td></tr>
+              <tr><td>Give a group access</td><td><code>setfacl -m g:ops:rx &lt;path&gt;</code></td></tr>
+              <tr><td>Remove a named user</td><td><code>setfacl -x u:alice &lt;path&gt;</code></td></tr>
+              <tr><td>Remove all ACL entries</td><td><code>setfacl -b &lt;path&gt;</code></td></tr>
+              <tr><td>Default for new entries</td><td><code>setfacl -d -m u:alice:rwx &lt;dir&gt;</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A <code>+</code> in <code>ls -l</code> means an ACL exists. The <strong>mask</strong> limits named entries. Check the mask line when an ACL seems ignored. Install with <code>sudo apt install acl</code> if the commands are missing.</p>
+
+        <h2 id="special">Special bits</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Bit</th><th>Number</th><th>Directory</th><th>File</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>setgid</td><td>2</td><td>New entries inherit the group.</td><td>Runs with the file group. Rare for app files.</td></tr>
+              <tr><td>sticky</td><td>1</td><td>Only the owner or root can delete an entry.</td><td>Mostly ignored.</td></tr>
+              <tr><td>setuid</td><td>4</td><td>Usually no effect.</td><td>Runs as the file owner. Setuid root is dangerous.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">
+          <pre><code>ls -ld /tmp             # drwxrwxrwt ... t = sticky
+ls -l /usr/bin/passwd   # -rwsr-xr-x ... s = setuid</code></pre>
+        </div>
+
+        <h2 id="sudo">sudo</h2>
+        <div class="code-block">
+          <pre><code>sudo -l                          # what can I run?
+sudo -l -U labalice              # what can another user run?
+sudo -u deploy /usr/bin/id       # run as another user
+sudo visudo -f /etc/sudoers.d/app  # edit a rule safely
+sudo visudo -cf /etc/sudoers.d/app # check a rule file</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Rule</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>alice ALL=(ALL) ALL</code></td><td>Full root. Avoid for app teams.</td></tr>
+              <tr><td><code>alice ALL=(root) /usr/bin/systemctl restart shop</code></td><td>One service restart.</td></tr>
+              <tr><td><code>alice ALL=(deploy) NOPASSWD: /usr/bin/id</code></td><td>One command as the app user.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Always edit with <code>visudo</code>. Keep a root shell open while you change sudoers. Remove test rules when you finish.</p>
+
+        <h2 id="denied">Permission denied checklist</h2>
+        <ol>
+          <li><strong>Who is running?</strong> Use <code>id</code>, or check the process user with <code>ps -o user= -p &lt;pid&gt;</code>.</li>
+          <li><strong>Who owns the file?</strong> Use <code>ls -l</code> or <code>stat</code>.</li>
+          <li><strong>Which class matches?</strong> Owner, group, or other. The first match wins.</li>
+          <li><strong>Can you enter every parent directory?</strong> Run <code>namei -l /path/to/file</code>.</li>
+          <li><strong>Is an ACL involved?</strong> Look for <code>+</code> and run <code>getfacl</code>.</li>
+          <li><strong>Is it a mount option?</strong> A read-only mount blocks writes even with mode <code>777</code>.</li>
+          <li><strong>Is it SELinux or AppArmor?</strong> Check the log before you change modes. This is a later topic.</li>
+        </ol>
+        <div class="code-block">
+          <pre><code>namei -l /srv/shop/logs/app.log
+getfacl /srv/shop/logs
+stat -c '%A %a %U %G %n' /srv/shop/logs/app.log</code></pre>
+        </div>
+
+        <h2 id="mistakes">Common mistakes</h2>
+        <ul>
+          <li><strong>Using <code>chmod 777</code> to “fix” access.</strong> It opens the data to every account and hides the cause.</li>
+          <li><strong>Forgetting the directory execute bit.</strong> A file can be <code>644</code>, but you still cannot reach it if a parent directory lacks <code>x</code>.</li>
+          <li><strong>Thinking file write permission controls deletion.</strong> Deletion depends on the directory write bit.</li>
+          <li><strong>Using <code>usermod -G</code> without <code>-a</code>.</strong> It replaces the user’s other supplementary groups.</li>
+          <li><strong>Changing a user’s group and expecting old processes to update.</strong> A running process keeps the groups it started with. Log in again or restart the service.</li>
+          <li><strong>Giving full sudo because one command is needed.</strong> Write a rule for that command.</li>
+          <li><strong>Leaving a test sudoers file on the server.</strong> Remove it after the test.</li>
+          <li><strong>Adding setuid to a script.</strong> It is ignored on many systems and dangerous when it works.</li>
+        </ul>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Practice</span>
+          <p>Do the <a href="../labs/day-02-lab.html">Day 2 lab</a> to use these commands with two real users on a shared directory.</p>
+        </div>
+
+        <div class="source-list">
+          <p><strong>Sources:</strong> <a href="https://man7.org/linux/man-pages/man5/passwd.5.html"><code>man 5 passwd</code></a> · <a href="https://man7.org/linux/man-pages/man5/group.5.html"><code>man 5 group</code></a> · <a href="https://man7.org/linux/man-pages/man1/chmod.1.html"><code>man 1 chmod</code></a> · <a href="https://man7.org/linux/man-pages/man1/chown.1.html"><code>man 1 chown</code></a> · <a href="https://man7.org/linux/man-pages/man1/getfacl.1.html"><code>man 1 getfacl</code></a> · <a href="https://man7.org/linux/man-pages/man1/setfacl.1.html"><code>man 1 setfacl</code></a> · <a href="https://man7.org/linux/man-pages/man5/sudoers.5.html"><code>man 5 sudoers</code></a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="../day-02.html">← Day 2 overview</a>
+          <a href="../lessons/0005-read-permissions.html">Lesson 2 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

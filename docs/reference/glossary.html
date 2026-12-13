@@ -189,6 +189,76 @@
                 <td>A directory where another filesystem is attached to the tree.</td>
                 <td><code>/mnt/data</code></td>
               </tr>
+              <tr>
+                <td><strong>UID</strong></td>
+                <td>User ID. The number the kernel uses to identify a user. <code>root</code> is UID 0.</td>
+                <td><code>id -u</code></td>
+              </tr>
+              <tr>
+                <td><strong>GID</strong></td>
+                <td>Group ID. The number the kernel uses to identify a group.</td>
+                <td><code>id -g</code></td>
+              </tr>
+              <tr>
+                <td><strong>Primary group</strong></td>
+                <td>The group listed for a user in <code>/etc/passwd</code>. New files use it by default.</td>
+                <td><code>id -gn</code></td>
+              </tr>
+              <tr>
+                <td><strong>Supplementary group</strong></td>
+                <td>An extra group for a user, listed in <code>/etc/group</code>. It adds access.</td>
+                <td><code>usermod -aG app alice</code></td>
+              </tr>
+              <tr>
+                <td><strong>Service account</strong></td>
+                <td>A user that runs a service and usually cannot log in.</td>
+                <td><code>www-data</code></td>
+              </tr>
+              <tr>
+                <td><strong>Owner</strong></td>
+                <td>The user who owns a file. The owner permission bits apply to this user.</td>
+                <td><code>chown deploy app.js</code></td>
+              </tr>
+              <tr>
+                <td><strong>Permission bits</strong></td>
+                <td>The read, write, and execute settings for owner, group, and other.</td>
+                <td><code>rw-r--r--</code></td>
+              </tr>
+              <tr>
+                <td><strong>Mode</strong></td>
+                <td>The permission part of a file, written in letters or octal.</td>
+                <td><code>644</code></td>
+              </tr>
+              <tr>
+                <td><strong>umask</strong></td>
+                <td>A mask that removes permissions from new files and directories.</td>
+                <td><code>umask 002</code></td>
+              </tr>
+              <tr>
+                <td><strong>ACL</strong></td>
+                <td>Access control list. Extra named user or group entries on one file or directory.</td>
+                <td><code>getfacl /srv/app</code></td>
+              </tr>
+              <tr>
+                <td><strong>setgid</strong></td>
+                <td>A special bit. On a directory, new entries inherit the directory group.</td>
+                <td><code>chmod 2775 /srv/shop</code></td>
+              </tr>
+              <tr>
+                <td><strong>sticky bit</strong></td>
+                <td>A special bit. In a shared directory, only the file owner or root can delete an entry.</td>
+                <td><code>/tmp</code></td>
+              </tr>
+              <tr>
+                <td><strong>sudo</strong></td>
+                <td>Run a command as another user, usually root, according to a rule.</td>
+                <td><code>sudo systemctl restart app</code></td>
+              </tr>
+              <tr>
+                <td><strong>Least privilege</strong></td>
+                <td>Give a user or process only the access needed for its job.</td>
+                <td><code>deploy</code> owns the app, not the server</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -199,8 +269,8 @@
         </div>
 
         <div class="next-links">
-          <a href="../day-01.html">← Day 1 overview</a>
-          <a href="filesystem.html">Filesystem reference →</a>
+          <a href="../day-02.html">← Day 2 overview</a>
+          <a href="permissions.html">Permissions reference →</a>
         </div>
       </article>
     </div>

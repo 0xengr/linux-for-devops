@@ -15,6 +15,7 @@
   var status = document.querySelector("#form-status");
   var timezoneNode = document.querySelector("#timezone");
   var home = "https://0xengr.github.io/linux-for-devops/";
+  var dayUrls = [home + "day-01.html", home + "day-02.html"];
 
   var timezone = "your device timezone";
   try {
@@ -150,7 +151,7 @@
     for (var i = 0; i < 7; i += 1) {
       var start = dayDate(data.date, i, data.start);
       var end = dayDate(data.date, i, data.end);
-      var url = i === 0 ? home + "day-01.html" : home;
+      var url = i < dayUrls.length ? dayUrls[i] : home;
       var dateStamp = "" + start.getFullYear() + pad(start.getMonth() + 1) + pad(start.getDate());
       var description = buildDescription(i + 1, titles[i], start, end, url);
 

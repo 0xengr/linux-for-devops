@@ -22,7 +22,7 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 ## The 7 days
 
 1. Filesystem and directory hierarchy. **Live: [Day 1](https://0xengr.github.io/linux-for-devops/day-01.html)**
-2. Users, groups, and permissions.
+2. Users, groups, and permissions. **Live: [Day 2](https://0xengr.github.io/linux-for-devops/day-02.html)**
 3. Processes and resource management.
 4. systemd, services, and logging.
 5. Linux networking and SSH.
@@ -35,8 +35,9 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 2. Read **Start here** and create one Ubuntu lab server.
 3. Open the **[Day 1 overview](https://0xengr.github.io/linux-for-devops/day-01.html)**.
 4. Read the three lessons. Try the lab before you open the solution.
-5. Use the **[calendar builder](https://0xengr.github.io/linux-for-devops/calendar.html)** to choose your own start date and download a 7-day `.ics` file. It detects the visitor’s timezone automatically.
-6. Ask a question in [GitHub Discussions](https://github.com/0xengr/linux-for-devops/discussions) if you get stuck.
+5. Continue with the **[Day 2 overview](https://0xengr.github.io/linux-for-devops/day-02.html)** after Day 1.
+6. Use the **[calendar builder](https://0xengr.github.io/linux-for-devops/calendar.html)** to choose your own start date and download a 7-day `.ics` file. It detects the visitor’s timezone automatically.
+7. Ask a question in [GitHub Discussions](https://github.com/0xengr/linux-for-devops/discussions) if you get stuck.
 
 ## Run the book locally
 
@@ -56,6 +57,7 @@ docs/                  GitHub Pages site
   start-here.html      EC2 and local VM setup
   calendar.html        Public 7-day calendar builder
   day-01.html          Day 1 overview
+  day-02.html          Day 2 overview
   lessons/             Short lessons
   labs/                Terminal labs and challenges
   reference/           Printable cheat sheets and glossary

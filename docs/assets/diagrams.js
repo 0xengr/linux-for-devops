@@ -140,6 +140,55 @@ const diagrams = {
   root --> data
   root --> virtual
 
+  ${classDefs(p)}`,
+
+  "identity-map": (p) => `flowchart LR
+  alice["alice<br/>UID 1001"]:::people
+  deploy["deploy<br/>UID 1002"]:::people
+  www["www-data<br/>service user<br/>no login"]:::logs
+  passwd["/etc/passwd<br/>name : UID : GID : home : shell"]:::neutral
+  group["/etc/group<br/>group : GID : members"]:::neutral
+  app["app group<br/>shared access"]:::data
+
+  alice --> passwd
+  deploy --> passwd
+  www --> passwd
+  passwd --> group
+  group --> app
+
+  ${classDefs(p)}`,
+
+  "permission-bits": (p) => `flowchart LR
+  entry["-rw-r--r--<br/>1 deploy devs 512 Dec 13 10:00 app.js"]:::neutral
+  type["first character<br/>- file<br/>d directory<br/>l symlink"]:::config
+  owner["owner: deploy<br/>rw-<br/>read and write"]:::people
+  group["group: devs<br/>r--<br/>read only"]:::data
+  other["other: everyone else<br/>r--<br/>read only"]:::logs
+
+  entry --> type --> owner --> group --> other
+
+  ${classDefs(p)}`,
+
+  "permission-check": (p) => `flowchart LR
+  start["A process asks:<br/>can I open this file?"]:::neutral
+  root["1. UID 0?<br/>yes: allow"]:::config
+  owner["2. Owner?<br/>yes: owner bits"]:::people
+  group["3. In group?<br/>yes: group bits"]:::data
+  other["4. Otherwise<br/>other bits"]:::logs
+
+  start --> root --> owner --> group --> other
+
+  ${classDefs(p)}`,
+
+  "access-layers": (p) => `flowchart LR
+  grp["1. Group<br/>deploy and alice join app"]:::data
+  setgid["2. setgid<br/>new files keep group app"]:::config
+  umask["3. umask 002<br/>new files are group-writable"]:::logs
+  acl["4. ACL<br/>extra access for one person"]:::kernel
+  sudo["5. sudo rule<br/>one command, not all"]:::people
+
+  grp --> setgid --> umask --> acl --> sudo
+
   ${classDefs(p)}`
 };
 
