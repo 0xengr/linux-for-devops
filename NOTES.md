@@ -36,6 +36,10 @@
 - The site should be updated after each day is written.
 - `PROGRESS.md` is the source of truth for what is built and what is next.
 
+## Public features
+
+- The calendar is a public generator at `docs/calendar.html`. It must not contain one person's fixed dates. Each learner chooses a start date and daily time, then downloads a 7-day `.ics` file.
+
 ## Current build status
 
 - Day 1 is built and published: three lessons, one lab, references, and handbook section.

@@ -1042,6 +1042,94 @@ kbd {
   color: var(--muted);
 }
 
+/* Calendar builder */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.field input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.field input:focus {
+  border-color: var(--accent);
+}
+
+.form-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.calendar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.form-status {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+}
+
+.form-status.ok {
+  color: var(--success);
+}
+
+.form-status.error {
+  color: var(--danger);
+}
+
+.preview-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.94rem;
+}
+
+.preview-list li:last-child {
+  border-bottom: 0;
+}
+
+.preview-day {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
 /* Small helpers */
 
 .muted {
@@ -1208,7 +1296,8 @@ kbd {
   }
 
   .grid-2,
-  .grid-3 {
+  .grid-3,
+  .form-grid {
     grid-template-columns: 1fr;
   }
 

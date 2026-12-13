@@ -8,7 +8,7 @@ Last updated: 2026-12-12
 - **Day 1 learner lab:** waiting for the learner’s output.
 - **Day 2:** not started. Build only after the learner asks.
 - **Diagrams:** switched from inline SVG to colorful Mermaid diagrams that re-render for light and dark themes.
-- **Calendar:** added `docs/linux-for-devops-7-day.ics` for 13-19 December 2026. Day 1 is a late start at 12:00-15:00 Asia/Kathmandu. Days 2-7 are 08:00-11:00 Asia/Kathmandu.
+- **Calendar:** added a public calendar builder at `docs/calendar.html`. Anyone can choose a start date and daily time, then download a 7-day `.ics` file. The old fixed-date ICS was removed because the book is for every learner, not one person.
 
 ## Lesson status
 

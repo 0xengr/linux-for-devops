@@ -35,7 +35,7 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 2. Read **Start here** and create one Ubuntu lab server.
 3. Open the **[Day 1 overview](https://0xengr.github.io/linux-for-devops/day-01.html)**.
 4. Read the three lessons. Try the lab before you open the solution.
-5. Import the **[7-day calendar file](https://0xengr.github.io/linux-for-devops/linux-for-devops-7-day.ics)** if you want a fixed study block.
+5. Use the **[calendar builder](https://0xengr.github.io/linux-for-devops/calendar.html)** to choose your own start date and download a 7-day `.ics` file.
 6. Ask a question in [GitHub Discussions](https://github.com/0xengr/linux-for-devops/discussions) if you get stuck.
 
 ## Run the book locally
@@ -54,6 +54,7 @@ Then open `http://localhost:8000`.
 docs/                  GitHub Pages site
   index.html           Course home
   start-here.html      EC2 and local VM setup
+  calendar.html        Public 7-day calendar builder
   day-01.html          Day 1 overview
   lessons/             Short lessons
   labs/                Terminal labs and challenges

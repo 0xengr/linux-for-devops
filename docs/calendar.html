@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make your 7-day calendar — Linux for DevOps</title>
+  <meta name="description" content="Create a 7-day Linux for DevOps study calendar. Choose your start date and daily time, then download an .ics file for Google Calendar or any calendar app.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="day-01.html" class="optional">Day 1</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Calendar</span>
+        </div>
+        <span class="eyebrow">Study plan</span>
+        <h1>Make your 7-day calendar</h1>
+        <p class="lead">Choose your start date and daily time. Download one calendar file. Import it into Google Calendar, Apple Calendar, or any app that supports <code>.ics</code>.</p>
+        <div class="meta-row">
+          <span>For any timezone</span>
+          <span>7 events</span>
+          <span>No sign-in</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">How it works</span>
+          <p>The file is generated in your browser. Nothing is uploaded. Times use your device timezone, and the file stores them in UTC so your calendar shows the correct local time.</p>
+        </div>
+
+        <div class="card">
+          <h2 id="build" style="margin-top: 0;">Build your plan</h2>
+          <form id="calendar-form" class="calendar-form" autocomplete="off">
+            <div class="form-grid">
+              <div class="field">
+                <label for="start-date">Start date</label>
+                <input id="start-date" name="start-date" type="date" autocomplete="off" required>
+              </div>
+              <div class="field">
+                <label for="reminder">Reminder before each event</label>
+                <input id="reminder" name="reminder" type="number" min="0" max="120" step="5" value="15">
+              </div>
+              <div class="field">
+                <label for="start-time">Daily start time</label>
+                <input id="start-time" name="start-time" type="time" value="08:00" required>
+              </div>
+              <div class="field">
+                <label for="end-time">Daily end time</label>
+                <input id="end-time" name="end-time" type="time" value="11:00" required>
+              </div>
+            </div>
+
+            <div class="calendar-actions">
+              <button class="btn" type="submit">Download .ics file</button>
+              <span class="small muted">Times use <strong id="timezone">your device timezone</strong>.</span>
+            </div>
+            <p id="form-status" class="form-status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+          <h2 style="margin-top: 0;">Your 7 days</h2>
+          <ol id="preview-list" class="preview-list"></ol>
+        </div>
+
+        <h2 id="import">Import into Google Calendar</h2>
+        <ol>
+          <li>Download the <code>.ics</code> file.</li>
+          <li>Open Google Calendar.</li>
+          <li>Click <strong>Settings</strong>.</li>
+          <li>Open <strong>Import &amp; export</strong>.</li>
+          <li>Click <strong>Import</strong>.</li>
+          <li>Choose the file and the calendar where you want the events.</li>
+          <li>Click <strong>Import</strong>.</li>
+        </ol>
+        <p>For Apple Calendar, open the file and choose the calendar to add it to. Other calendar apps usually have an “Import” option.</p>
+
+        <h2 id="what">What the file contains</h2>
+        <ul>
+          <li>Seven events. One event for each day.</li>
+          <li>The topic for that day.</li>
+          <li>A link to the course. Day 1 links to the Day 1 page. Later days link to the course home until they are published.</li>
+          <li>A short task list and a 10-minute break.</li>
+          <li>One reminder before each event.</li>
+        </ul>
+
+        <div class="callout">
+          <span class="callout-title">Plan for 3 hours a day</span>
+          <p>The default is 8:00–11:00 AM. You can choose any block. Pick a time when you can focus without interruptions. Do not plan to “find time later.”</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">If you choose a past date</span>
+          <p>The events will be in the past. Choose today or a future date.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="index.html">← Course home</a>
+          <a href="day-01.html">Start Day 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+  <script src="assets/calendar.js" defer></script>
+</body>
+</html>
