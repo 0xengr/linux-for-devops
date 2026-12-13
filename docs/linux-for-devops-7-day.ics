@@ -1,0 +1,177 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Linux for DevOps//7-Day Challenge//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Linux for DevOps - 7-Day Challenge
+X-WR-TIMEZONE:Asia/Kathmandu
+BEGIN:VEVENT
+UID:linux-devops-day-01-20261213@0xengr.github.io
+DTSTAMP:20261213T053652Z
+CREATED:20261213T053652Z
+LAST-MODIFIED:20261213T053652Z
+DTSTART:20261213T061500Z
+DTEND:20261213T091500Z
+SUMMARY:Linux for DevOps - Day 1: Filesystem and paths
+DESCRIPTION:Linux for DevOps - Day 1: Filesystem and paths.\n\nBook: https:
+ //0xengr.github.io/linux-for-devops/day-01.html\nTasks: read the lesson. D
+ o the lab before opening solutions. Take the quiz. Write one thing that is
+  still unclear.\nBreak: 09:25-09:35.\nTime zone: Asia/Kathmandu.\nLate sta
+ rt because the 08:00-11:00 block had passed when this file was created.
+LOCATION:Online
+URL:https://0xengr.github.io/linux-for-devops/day-01.html
+CATEGORIES:Learning,Linux,DevOps
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Linux for DevOps starts in 15 minutes
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:linux-devops-day-02-20261214@0xengr.github.io
+DTSTAMP:20261213T053652Z
+CREATED:20261213T053652Z
+LAST-MODIFIED:20261213T053652Z
+DTSTART:20261214T021500Z
+DTEND:20261214T051500Z
+SUMMARY:Linux for DevOps - Day 2: Users\, groups\, and permissions
+DESCRIPTION:Linux for DevOps - Day 2: Users\, groups\, and permissions.\n\n
+ Book: https://0xengr.github.io/linux-for-devops/\nTasks: read the lesson. 
+ Do the lab before opening solutions. Take the quiz. Write one thing that i
+ s still unclear.\nBreak: 09:25-09:35.\nTime zone: Asia/Kathmandu.
+LOCATION:Online
+URL:https://0xengr.github.io/linux-for-devops/
+CATEGORIES:Learning,Linux,DevOps
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Linux for DevOps starts in 15 minutes
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:linux-devops-day-03-20261215@0xengr.github.io
+DTSTAMP:20261213T053652Z
+CREATED:20261213T053652Z
+LAST-MODIFIED:20261213T053652Z
+DTSTART:20261215T021500Z
+DTEND:20261215T051500Z
+SUMMARY:Linux for DevOps - Day 3: Processes and resources
+DESCRIPTION:Linux for DevOps - Day 3: Processes and resources.\n\nBook: htt
+ ps://0xengr.github.io/linux-for-devops/\nTasks: read the lesson. Do the la
+ b before opening solutions. Take the quiz. Write one thing that is still u
+ nclear.\nBreak: 09:25-09:35.\nTime zone: Asia/Kathmandu.
+LOCATION:Online
+URL:https://0xengr.github.io/linux-for-devops/
+CATEGORIES:Learning,Linux,DevOps
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Linux for DevOps starts in 15 minutes
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:linux-devops-day-04-20261216@0xengr.github.io
+DTSTAMP:20261213T053652Z
+CREATED:20261213T053652Z
+LAST-MODIFIED:20261213T053652Z
+DTSTART:20261216T021500Z
+DTEND:20261216T051500Z
+SUMMARY:Linux for DevOps - Day 4: systemd\, services\, and logs
+DESCRIPTION:Linux for DevOps - Day 4: systemd\, services\, and logs.\n\nBoo
+ k: https://0xengr.github.io/linux-for-devops/\nTasks: read the lesson. Do 
+ the lab before opening solutions. Take the quiz. Write one thing that is s
+ till unclear.\nBreak: 09:25-09:35.\nTime zone: Asia/Kathmandu.
+LOCATION:Online
+URL:https://0xengr.github.io/linux-for-devops/
+CATEGORIES:Learning,Linux,DevOps
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Linux for DevOps starts in 15 minutes
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:linux-devops-day-05-20261217@0xengr.github.io
+DTSTAMP:20261213T053652Z
+CREATED:20261213T053652Z
+LAST-MODIFIED:20261213T053652Z
+DTSTART:20261217T021500Z
+DTEND:20261217T051500Z
+SUMMARY:Linux for DevOps - Day 5: Networking and SSH
+DESCRIPTION:Linux for DevOps - Day 5: Networking and SSH.\n\nBook: https://
+ 0xengr.github.io/linux-for-devops/\nTasks: read the lesson. Do the lab bef
+ ore opening solutions. Take the quiz. Write one thing that is still unclea
+ r.\nBreak: 09:25-09:35.\nTime zone: Asia/Kathmandu.
+LOCATION:Online
+URL:https://0xengr.github.io/linux-for-devops/
+CATEGORIES:Learning,Linux,DevOps
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Linux for DevOps starts in 15 minutes
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:linux-devops-day-06-20261218@0xengr.github.io
+DTSTAMP:20261213T053652Z
+CREATED:20261213T053652Z
+LAST-MODIFIED:20261213T053652Z
+DTSTART:20261218T021500Z
+DTEND:20261218T051500Z
+SUMMARY:Linux for DevOps - Day 6: Storage\, packages\, Bash\, and security
+DESCRIPTION:Linux for DevOps - Day 6: Storage\, packages\, Bash\, and secur
+ ity.\n\nBook: https://0xengr.github.io/linux-for-devops/\nTasks: read the 
+ lesson. Do the lab before opening solutions. Take the quiz. Write one thin
+ g that is still unclear.\nBreak: 09:25-09:35.\nTime zone: Asia/Kathmandu.
+LOCATION:Online
+URL:https://0xengr.github.io/linux-for-devops/
+CATEGORIES:Learning,Linux,DevOps
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Linux for DevOps starts in 15 minutes
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:linux-devops-day-07-20261219@0xengr.github.io
+DTSTAMP:20261213T053652Z
+CREATED:20261213T053652Z
+LAST-MODIFIED:20261213T053652Z
+DTSTART:20261219T021500Z
+DTEND:20261219T051500Z
+SUMMARY:Linux for DevOps - Day 7: Troubleshooting and final project
+DESCRIPTION:Linux for DevOps - Day 7: Troubleshooting and final project.\n\
+ nBook: https://0xengr.github.io/linux-for-devops/\nTasks: read the lesson.
+  Do the lab before opening solutions. Take the quiz. Write one thing that 
+ is still unclear.\nBreak: 09:25-09:35.\nTime zone: Asia/Kathmandu.
+LOCATION:Online
+URL:https://0xengr.github.io/linux-for-devops/
+CATEGORIES:Learning,Linux,DevOps
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Linux for DevOps starts in 15 minutes
+END:VALARM
+END:VEVENT
+END:VCALENDAR
