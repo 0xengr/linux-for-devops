@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Disks, mounts, and space — Linux for DevOps</title>
+  <meta name="description" content="Learn block devices, partitions, filesystems, mount points, df, du, inodes, fstab, and deleted open files.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-06.html">Day 6</a>
+          <span>/</span>
+          <span>Lesson 1</span>
+        </div>
+        <span class="eyebrow">Day 6 · Lesson 1</span>
+        <h1>Disks, mounts, and space</h1>
+        <p class="lead">“Disk full” is a symptom, not a cause. Learn the storage layers and you can find the file, the inode, or the deleted handle that took the space.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>20 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>The difference between a disk, a partition, a filesystem, and a mount.</li>
+            <li>How to find where space went, including inodes.</li>
+            <li>How to add a mount safely through <code>/etc/fstab</code>.</li>
+          </ul>
+        </div>
+
+        <h2 id="stack">Four layers, one path</h2>
+        <p>Storage has layers. When something is full or missing, name the layer first.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Layer</th><th>Example</th><th>Tool</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Block device</td><td><code>/dev/nvme0n1</code></td><td><code>lsblk</code></td></tr>
+              <tr><td>Partition</td><td><code>/dev/nvme0n1p1</code></td><td><code>lsblk</code>, <code>fdisk -l</code></td></tr>
+              <tr><td>Filesystem</td><td>ext4, XFS</td><td><code>blkid</code>, <code>mkfs</code></td></tr>
+              <tr><td>Mount point</td><td><code>/</code>, <code>/data</code></td><td><code>findmnt</code>, <code>mount</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A <strong>mount</strong> attaches a filesystem to a directory. After that, paths below the directory reach the mounted filesystem. The directory is the <strong>mount point</strong>.</p>
+        <div class="code-block">
+          <pre><code>lsblk -f
+findmnt /
+findmnt -T /var/log
+df -h
+df -i</code></pre>
+        </div>
+        <p><code>lsblk -f</code> shows devices, filesystems, labels, UUIDs, and mount points in one view. <code>findmnt -T</code> answers “which filesystem holds this path?”</p>
+
+        <h2 id="space">Space and inodes</h2>
+        <p><code>df -h</code> shows blocks used. <code>df -i</code> shows inode use. A filesystem can have free space and still be full of inodes, because every file needs one inode.</p>
+        <div class="code-block">
+          <pre><code>df -h
+df -i
+du -sh /var/log
+du -h -d 1 /var | sort -h | tail
+sudo find /var -xdev -type f -size +100M -exec ls -lh {} \;</code></pre>
+        </div>
+        <p><code>du</code> walks visible files and adds their sizes. It can disagree with <code>df</code>. The usual reasons are a deleted file that a process still holds open, or a directory you cannot read.</p>
+        <div class="code-block">
+          <pre><code>sudo lsof +L1 | head
+sudo lsof | grep deleted | head</code></pre>
+        </div>
+        <p><code>+L1</code> lists files with a link count below one: deleted but still open. The space returns only when the process closes the file or restarts. Restart the service that holds it, then check <code>df</code> again.</p>
+
+        <h2 id="fstab">Mount it at boot with fstab</h2>
+        <p><code>/etc/fstab</code> lists filesystems to mount at boot. Each line has six fields.</p>
+        <div class="code-block">
+          <pre><code># &lt;device&gt;        <mount point>  &lt;type&gt;  &lt;options&gt;       &lt;dump&gt; &lt;pass&gt;
+UUID=abcd-1234    /data          ext4    defaults,nofail 0      2</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Field</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Device</td><td>Prefer <code>UUID=</code>. Device names can change.</td></tr>
+              <tr><td>Mount point</td><td>An existing absolute directory.</td></tr>
+              <tr><td>Type</td><td>Usually <code>ext4</code> or <code>xfs</code>.</td></tr>
+              <tr><td>Options</td><td><code>defaults</code>, <code>nofail</code>, <code>ro</code>, <code>noatime</code>.</td></tr>
+              <tr><td>Dump</td><td>Legacy backup flag. Use <code>0</code>.</td></tr>
+              <tr><td>Pass</td><td><code>1</code> for root, <code>2</code> for other filesystems, <code>0</code> to skip checks.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>nofail</code> is important on cloud servers. Without it, a missing data disk can stop the boot. Test with <code>sudo mount -a</code> before you reboot.</p>
+        <div class="code-block">
+          <pre><code>sudo blkid /dev/&lt;device&gt;
+sudo mount -a
+findmnt /data
+sudo umount /data</code></pre>
+        </div>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="storage-stack" role="img" aria-label="Storage stack from block device to partition, filesystem, mount point, and file path"></div>
+          <noscript><p class="small muted">A path reaches a mount point, then a filesystem, then a partition, then a block device. Each layer can be full, missing, or read-only.</p></noscript>
+          <figcaption>A path reaches a mount point, then a filesystem, then a partition, then a block device. Each layer can be full, missing, or read-only.</figcaption>
+        </figure>
+
+        <h2 id="lvm">LVM and cloud volumes</h2>
+        <p><strong>LVM</strong> (Logical Volume Manager) puts a flexible layer between disks and filesystems. It lets you grow a volume without repartitioning. Many servers use it for <code>/</code>.</p>
+        <p>In the cloud, a <strong>volume</strong> is a network disk you can attach, snapshot, resize, and detach. The operating system sees it as a block device. The same <code>lsblk</code>, <code>mkfs</code>, and <code>mount</code> commands apply.</p>
+        <p>Do not grow a filesystem just because <code>df</code> is high. First find the large file, the old log, or the deleted open file. Then decide.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>lsblk -f
+df -h /
+df -i /
+sudo du -sh /var/log /var/lib 2>/dev/null
+findmnt -T /</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which filesystem holds <code>/</code>? How many inodes are used? Which directory under <code>/var</code> is largest?</p>
+        <p><strong>Notice:</strong> <code>df -h /</code> may show a small root volume on a cloud image. That is why logs and Docker images fill servers so often.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="df -i reports inodes. A filesystem can have free blocks but no free inodes, and new files then fail.">
+          <fieldset>
+            <legend>1. Which command shows inode use?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>df -h</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>df -i</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>du -sh</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>lsblk -f</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="The kernel may assign a different device name after a reboot or disk change. A UUID identifies the filesystem itself.">
+          <fieldset>
+            <legend>2. Why use UUID instead of /dev/sdb1 in fstab?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>It is shorter</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>Device names can change between boots</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>UUIDs are faster</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>ext4 requires it</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="The blocks are still allocated to an open file with no name. lsof +L1 finds it. Restart the process or truncate the file.">
+          <fieldset>
+            <legend>3. df shows 100 percent full, but du shows little usage. What is a likely cause?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>A broken filesystem</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>A deleted file still held open by a process</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>Too many inodes</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>A read-only mount</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man8/lsblk.8.html"><code>man 8 lsblk</code></a> — block device tree.</p>
+          <p><a href="https://man7.org/linux/man-pages/man5/fstab.5.html"><code>man 5 fstab</code></a> — mount fields and options.</p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/storage/"><code>Ubuntu Server: storage</code></a> — disks, mounts, and LVM.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../day-06.html">← Day 6 overview</a>
+          <a href="0017-packages-and-bash.html">Lesson 2: Packages and Bash →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

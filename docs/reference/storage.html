@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Storage, packages, and security reference — Linux for DevOps</title>
+  <meta name="description" content="A printable Linux reference: disks, mounts, fstab, df, du, apt, dpkg, Bash scripts, and server security checks.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Reference</span>
+          <span>/</span>
+          <span>Storage</span>
+        </div>
+        <span class="eyebrow">Reference</span>
+        <h1>Storage, packages, and security reference</h1>
+        <p class="lead">Keep this page open while you manage storage and software. It also gives the short daily security audit for one server.</p>
+        <div class="meta-row">
+          <span>Quick lookup</span>
+          <span>Print friendly</span>
+          <span>Day 6</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <h2 id="storage">Storage</h2>
+        <div class="code-block">
+          <pre><code>lsblk -f
+findmnt -T /var/log
+df -h
+df -i
+du -sh /var/log
+du -h -d 1 /var | sort -h | tail
+sudo lsof +L1
+sudo blkid /dev/&lt;device&gt;
+findmnt /data</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Symptom</th><th>Check</th><th>Common fix</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>No space left</td><td><code>df -h</code></td><td>Remove or rotate files</td></tr>
+              <tr><td>Free blocks, no inodes</td><td><code>df -i</code></td><td>Remove many small files</td></tr>
+              <tr><td>df and du disagree</td><td><code>lsof +L1</code></td><td>Restart the process holding the file</td></tr>
+              <tr><td>Mount missing after boot</td><td><code>findmnt</code>, <code>fstab</code></td><td>Fix UUID or add <code>nofail</code></td></tr>
+              <tr><td>Read-only filesystem</td><td><code>mount</code>, kernel log</td><td>Check disk errors; reboot may be needed</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="fstab">fstab fields</h2>
+        <div class="code-block">
+          <pre><code>UUID=&lt;uuid&gt;  /data  ext4  defaults,nofail,noatime  0  2</code></pre>
+        </div>
+        <p>Use <code>UUID=</code>, keep a directory mount point, and test with <code>sudo mount -a</code> before a reboot. <code>nofail</code> prevents a missing data disk from blocking boot.</p>
+        <h2 id="apt">Packages</h2>
+        <div class="code-block">
+          <pre><code>sudo apt update
+apt list --upgradable
+sudo apt install &lt;pkg&gt;
+dpkg -L &lt;pkg&gt;
+dpkg -S /path/to/file
+apt policy &lt;pkg&gt;
+sudo apt remove &lt;pkg&gt;
+sudo apt purge &lt;pkg&gt;
+sudo apt autoremove</code></pre>
+        </div>
+        <p><code>apt update</code> refreshes lists. <code>apt upgrade</code> changes installed packages. <code>dpkg</code> is the local database.</p>
+        <h2 id="bash">Bash script skeleton</h2>
+        <div class="code-block">
+          <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+src="${1:-}"
+dest="${2:-}"
+if [[ -z "$src" || -z "$dest" ]]; then
+  echo "usage: $0 &lt;source&gt; &lt;dest&gt;" >&2
+  exit 2
+fi
+
+stamp="$(date +%Y%m%d-%H%M%S)"
+tar -czf "$dest/backup-$stamp.tar.gz" -C "$(dirname "$src")" "$(basename "$src")"</code></pre>
+        </div>
+        <p>Quote every variable. Check inputs before destructive work. Use absolute paths in scheduled jobs. Test the failure path, not only the happy path.</p>
+        <h2 id="security">Security audit</h2>
+        <div class="code-block">
+          <pre><code>ss -tulpn
+sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|allowusers) '
+sudo ufw status verbose
+sudo lastb -n 10
+sudo journalctl -u ssh --since today | grep -i failed
+sudo find /etc /srv /var/www -xdev -type f -perm -0002 2>/dev/null
+sudo find /tmp /home -xdev -type f -perm -4000 2>/dev/null</code></pre>
+        </div>
+        <h2 id="checks">Daily server checks</h2>
+        <ol>
+          <li><code>df -h</code> and <code>df -i</code> — space and inodes.</li>
+          <li><code>free -h</code> — available memory.</li>
+          <li><code>systemctl --failed</code> — failed units.</li>
+          <li><code>ss -tulpn</code> — unexpected listeners.</li>
+          <li><code>journalctl -p err -b</code> — errors this boot.</li>
+          <li><code>apt list --upgradable</code> — pending updates.</li>
+          <li><code>sudo lastb -n 5</code> — failed logins.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Backups are not proven until restored</span>
+          <p>An archive that has never been opened is a guess. Test a restore into a temporary directory. Check the file count and one real file’s content.</p>
+        </div>
+        <div class="next-links">
+          <a href="../index.html">← Course home</a>
+          <a href="../handbook.html">Handbook →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

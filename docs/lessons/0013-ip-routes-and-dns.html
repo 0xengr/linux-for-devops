@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IP, routes, and DNS — Linux for DevOps</title>
+  <meta name="description" content="Learn interfaces, CIDR, private and public addresses, routes, DNS resolution, and the name lookup order.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-05.html">Day 5</a>
+          <span>/</span>
+          <span>Lesson 1</span>
+        </div>
+        <span class="eyebrow">Day 5 · Lesson 1</span>
+        <h1>IP, routes, and DNS</h1>
+        <p class="lead">A connection starts with a name and an address. Learn to read both, and you can tell whether the problem is DNS, routing, or the app.</p>
+        <div class="meta-row">
+          <span>18 min read</span>
+          <span>15 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>How to read an interface, an address, and a route.</li>
+            <li>Why a server has a private IP and a public IP.</li>
+            <li>How DNS and <code>/etc/hosts</code> turn a name into an address.</li>
+          </ul>
+        </div>
+
+        <h2 id="address">An address is not a machine</h2>
+        <p>An <strong>IP address</strong> identifies an interface on a network. A server can have several: loopback, a private address, and a public address. Each one belongs to an interface such as <code>eth0</code> or <code>ens5</code>.</p>
+        <div class="code-block">
+          <pre><code>ip addr
+ip -brief addr
+ip route
+hostname -I</code></pre>
+        </div>
+        <p>The output shows an address with a prefix such as <code>172.31.20.15/20</code>. The part after the slash is the <strong>prefix length</strong>. It says how many leading bits identify the network. The rest identify the host.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Range</th><th>Use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>127.0.0.1</code></td><td>Loopback. The machine talking to itself.</td></tr>
+              <tr><td><code>10.0.0.0/8</code></td><td>Private network. Common in clouds and offices.</td></tr>
+              <tr><td><code>172.16.0.0/12</code></td><td>Private network. AWS default VPC often uses this.</td></tr>
+              <tr><td><code>192.168.0.0/16</code></td><td>Private network. Common at home.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Private addresses are not reachable from the internet. Your cloud provider maps a public address to the private one. That is why <code>ip addr</code> on EC2 usually shows only the private address.</p>
+
+        <h2 id="route">A route chooses the next hop</h2>
+        <p>A <strong>route</strong> tells the kernel where to send a packet. The <strong>default route</strong> is the fallback: if no more specific route matches, use this gateway.</p>
+        <div class="code-block">
+          <pre><code>ip route
+# default via 172.31.16.1 dev ens5 proto dhcp src 172.31.20.15 metric 100
+# 172.31.16.0/20 dev ens5 proto kernel scope link src 172.31.20.15
+
+ip route get 1.1.1.1
+# 1.1.1.1 via 172.31.16.1 dev ens5 src 172.31.20.15</code></pre>
+        </div>
+        <p><code>ip route get</code> answers a useful question: which interface and source address would the kernel use for this destination? It does not send a packet.</p>
+        <p>If the default route is missing, the server can reach its own subnet but not the internet. That is a common cause of “DNS works locally but updates fail.”</p>
+
+        <h2 id="dns">DNS turns a name into an address</h2>
+        <p><strong>DNS</strong> (Domain Name System) is a distributed database. A resolver asks it for the address behind a name. The resolver on the server is listed in <code>/etc/resolv.conf</code>, often managed by <code>systemd-resolved</code>.</p>
+        <div class="code-block">
+          <pre><code>cat /etc/resolv.conf
+resolvectl status | head -20
+getent hosts example.com
+dig example.com +short
+dig example.com MX +short</code></pre>
+        </div>
+        <p><code>getent hosts</code> uses the same lookup path as normal programs. <code>dig</code> asks DNS directly. If <code>getent</code> works and <code>dig</code> fails, the local hosts file or the resolver cache may be involved.</p>
+        <p>The lookup order is in <code>/etc/nsswitch.conf</code>. A typical line is:</p>
+        <div class="code-block">
+          <pre><code>hosts: files mdns4_minimal [NOTFOUND=return] dns</code></pre>
+        </div>
+        <p><code>files</code> means <code>/etc/hosts</code> first. <code>dns</code> means the resolver next. This is why a line in <code>/etc/hosts</code> can override public DNS. That is useful for a lab and dangerous in production if forgotten.</p>
+        <div class="code-block">
+          <pre><code>cat /etc/hosts
+getent hosts localhost</code></pre>
+        </div>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="network-path" role="img" aria-label="Network path from browser through DNS, route, network interface, security group, Nginx, and the app"></div>
+          <noscript><p class="small muted">A request needs a name, an address, a route, a port, a firewall rule, and a listening process. Each step can fail on its own.</p></noscript>
+          <figcaption>A request needs a name, an address, a route, a port, a firewall rule, and a listening process. Each step can fail on its own.</figcaption>
+        </figure>
+
+        <h2 id="cloud">The cloud adds one more layer</h2>
+        <p>On AWS, three things must agree before a request reaches your app:</p>
+        <ol>
+          <li>The <strong>security group</strong> allows the port from your source address.</li>
+          <li>The instance has a route to the internet, usually through a NAT gateway or an internet gateway.</li>
+          <li>The app listens on the right address and port.</li>
+        </ol>
+        <p>If <code>curl</code> works on the server but not from your laptop, the app is probably fine. Check the security group first.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>ip -brief addr
+ip route
+ip route get 1.1.1.1
+getent hosts example.com
+dig example.com +short
+cat /etc/nsswitch.conf | grep '^hosts' </code></pre>
+        </div>
+        <p><strong>Ask:</strong> which interface carries the default route? Which source address would a packet use? Which file is checked before DNS?</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="The default route is the fallback next hop. Without it, the server cannot reach addresses outside its local subnets.">
+          <fieldset>
+            <legend>1. What does a default route do?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>Assigns an IP address</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>Sends packets with no better match to a gateway</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Resolves names</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Opens a port</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="The instance keeps a private address. AWS translates the public address at the edge. The operating system often never sees the public IP on its interface.">
+          <fieldset>
+            <legend>2. Why does ip addr often show only a private address on EC2?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>AWS hides all addresses</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>A public address is mapped to the private interface by the cloud</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>The public IP is stored in /etc/hosts</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>EC2 has no networking</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="The hosts line in /etc/nsswitch.conf usually puts files first. That is why /etc/hosts can override a DNS name.">
+          <fieldset>
+            <legend>3. Which lookup happens first for a normal program?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>DNS</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>The files entry in nsswitch, usually /etc/hosts</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>The default gateway</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>The SSH config</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man8/ip.8.html"><code>man 8 ip</code></a> — addresses, routes, and links.</p>
+          <p><a href="https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html"><code>man 5 nsswitch.conf</code></a> — name lookup order.</p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/networking/"><code>Ubuntu Server: networking</code></a> — network configuration on Ubuntu.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../day-05.html">← Day 5 overview</a>
+          <a href="0014-ports-and-firewalls.html">Lesson 2: Ports and firewalls →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

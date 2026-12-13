@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ports, sockets, and firewalls — Linux for DevOps</title>
+  <meta name="description" content="Learn ports, listen addresses, ss, curl, cloud security groups, and ufw rules.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-05.html">Day 5</a>
+          <span>/</span>
+          <span>Lesson 2</span>
+        </div>
+        <span class="eyebrow">Day 5 · Lesson 2</span>
+        <h1>Ports, sockets, and firewalls</h1>
+        <p class="lead">“The port is open” is not one fact. It is a listen socket, a host firewall rule, and a cloud rule that all agree.</p>
+        <div class="meta-row">
+          <span>18 min read</span>
+          <span>20 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>What a port and a socket are.</li>
+            <li>How to find the process that listens on a port.</li>
+            <li>How a firewall rule and a cloud security group differ.</li>
+          </ul>
+        </div>
+
+        <h2 id="port">A port is a number on an address</h2>
+        <p>A server can run many network programs at once. The <strong>port</strong> number tells the kernel which program should receive a connection. An address plus a port is a <strong>socket</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Port</th><th>Service</th><th>Common exposure</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>22</td><td>SSH</td><td>Your IP only.</td></tr>
+              <tr><td>80</td><td>HTTP</td><td>Public, often redirects to 443.</td></tr>
+              <tr><td>443</td><td>HTTPS</td><td>Public.</td></tr>
+              <tr><td>3000</td><td>A Node app</td><td>Local only, behind Nginx.</td></tr>
+              <tr><td>5432</td><td>PostgreSQL</td><td>Private network only.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Ports below 1024 are <strong>privileged</strong>. A normal user cannot bind them. That is why a web server often runs on 3000 and Nginx listens on 80 and forwards the request.</p>
+
+        <h2 id="listen">Listen address matters</h2>
+        <div class="code-block">
+          <pre><code>ss -tulpn
+# t = TCP, u = UDP, l = listening, p = process, n = numbers</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Listen address</th><th>Who can connect</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>127.0.0.1:3000</code></td><td>Only programs on this machine.</td></tr>
+              <tr><td><code>0.0.0.0:80</code></td><td>Every interface, subject to firewall and security group.</td></tr>
+              <tr><td><code>[::]:80</code></td><td>Every IPv6 interface.</td></tr>
+              <tr><td><code>172.31.20.15:5432</code></td><td>Only that private interface.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A database that listens on <code>127.0.0.1</code> is not reachable from the network, even if the firewall allows the port. This is a simple and strong protection.</p>
+        <p><code>ss -tulpn</code> needs root to show process names for sockets owned by other users. If the process column is empty, run it with <code>sudo</code>.</p>
+
+        <h2 id="curl">Test with curl, not with a browser</h2>
+        <div class="code-block">
+          <pre><code>curl -I http://127.0.0.1:8080
+curl -v http://127.0.0.1:8080/ 2>&1 | head -20
+curl --resolve shop.example.com:8080:127.0.0.1 http://shop.example.com:8080/
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/</code></pre>
+        </div>
+        <p><code>-I</code> asks for headers only. <code>-v</code> shows the connection, request, and response. <code>--resolve</code> sends a chosen Host name to a chosen IP without editing DNS. The last command prints only the status code.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Result</th><th>Likely meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Connection refused</td><td>Nothing listens on that address and port.</td></tr>
+              <tr><td>Timeout</td><td>A firewall, route, or security group drops the packet.</td></tr>
+              <tr><td>404</td><td>The server is reachable; the path is wrong.</td></tr>
+              <tr><td>502</td><td>A proxy is reachable; the upstream app is not.</td></tr>
+              <tr><td>200</td><td>The request reached a working server.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="firewall">Two firewalls, two places</h2>
+        <p>A <strong>security group</strong> is a cloud firewall outside the instance. <strong>ufw</strong> is a host firewall inside Ubuntu. A packet must pass both. When a port is closed, check both layers.</p>
+        <div class="code-block">
+          <pre><code>sudo ufw status verbose
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw enable
+sudo ufw delete allow 80/tcp
+sudo ufw disable</code></pre>
+        </div>
+        <div class="callout callout-danger">
+          <span class="callout-title">Allow SSH before you enable ufw</span>
+          <p>If you enable ufw before allowing SSH, you can lock yourself out of a remote server. Run <code>sudo ufw allow OpenSSH</code> first. Keep a second SSH session open while you test.</p>
+        </div>
+
+        <p><code>ufw</code> is a front end for <code>nftables</code>. The rules are simple, but they still follow the first-match idea. Read <code>ufw status verbose</code> from top to bottom.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="tcp-states" role="img" aria-label="TCP states: LISTEN, ESTABLISHED, and TIME_WAIT"></div>
+          <noscript><p class="small muted">A listening socket waits for clients. An established connection carries data. TIME_WAIT keeps the port briefly after close so late packets do not confuse a new connection.</p></noscript>
+          <figcaption>A listening socket waits for clients. An established connection carries data. TIME_WAIT keeps the port briefly after close so late packets do not confuse a new connection.</figcaption>
+        </figure>
+
+        <h2 id="outside">Test from outside</h2>
+        <p>From your laptop, use the public address and the open port:</p>
+        <div class="code-block">
+          <pre><code>curl -I http://&lt;public-ip&gt;/
+nc -vz &lt;public-ip&gt; 80</code></pre>
+        </div>
+        <p>If the server works locally but not from outside, the problem is between the network edge and the process. Check the security group, the route, and the listen address, in that order.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>ss -tulpn
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:22 || true
+sudo ufw status verbose</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which process listens on port 22? Is SSH exposed to the world or to one address? Does the local curl to port 22 return an HTTP code? It should not; SSH is not HTTP.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="127.0.0.1 is the loopback address. It is reachable only from the same machine. Use a proxy or change the listen address to expose it.">
+          <fieldset>
+            <legend>1. An app listens on 127.0.0.1:3000. Can a laptop connect to it directly?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>Yes, if the firewall allows 3000</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>No, loopback is local only</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Yes, if the security group allows 3000</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Only over IPv6</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="A refusal means the host answered with a reset. A firewall that drops packets usually causes a timeout instead.">
+          <fieldset>
+            <legend>2. What does Connection refused usually mean?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>The firewall dropped the packet</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>A DNS name is wrong</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>The host is reachable but nothing listens on that port</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>The certificate expired</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="The security group filters at the cloud edge. ufw filters on the host. Both must allow the traffic.">
+          <fieldset>
+            <legend>3. Where must you allow a port on AWS?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>Only in ufw</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>Only in the security group</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>In both the security group and the host firewall</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>In /etc/hosts</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man8/ss.8.html"><code>man 8 ss</code></a> — socket statistics and listening ports.</p>
+          <p><a href="https://curl.se/docs/manpage.html"><code>curl</code></a> — request and connection options.</p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/security/firewalls/"><code>Ubuntu Server: firewalls</code></a> — ufw basics.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0013-ip-routes-and-dns.html">← Lesson 1: IP and DNS</a>
+          <a href="0015-ssh-keys-and-tunnels.html">Lesson 3: SSH keys →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deploy Node.js with systemd and Nginx — Linux for DevOps</title>
+  <meta name="description" content="Deploy a small Node.js app as a systemd service and put Nginx in front as a reverse proxy.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-07.html">Day 7</a>
+          <span>/</span>
+          <span>Lesson 2</span>
+        </div>
+        <span class="eyebrow">Day 7 · Lesson 2</span>
+        <h1>Deploy Node.js with systemd and Nginx</h1>
+        <p class="lead">This is the deployment from the mission: a non-root user, a systemd service, and Nginx in front. Build it once and you can repeat it.</p>
+        <div class="meta-row">
+          <span>25 min read</span>
+          <span>45 min practice</span>
+          <span>Intermediate</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>The full path from a public URL to a Node process.</li>
+            <li>How to run Node as a service and put Nginx in front.</li>
+            <li>How to verify each layer separately.</li>
+          </ul>
+        </div>
+
+        <h2 id="shape">The shape of a small deployment</h2>
+        <p>The browser talks to Nginx on port 80 or 443. Nginx forwards the request to Node on <code>127.0.0.1:3000</code>. systemd keeps Node alive. The app runs as a normal user.</p>
+        <p>This is called a <strong>reverse proxy</strong>: a public server receives the request and forwards it to a private app. Node never needs to bind a privileged port or face the internet directly.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="deploy-stack" role="img" aria-label="Deployment stack: browser to Nginx, to Node on loopback, supervised by systemd, with files owned by deploy"></div>
+          <noscript><p class="small muted">Nginx is the public door. Node listens only on loopback. systemd supervises Node. The deploy user owns the files.</p></noscript>
+          <figcaption>Nginx is the public door. Node listens only on loopback. systemd supervises Node. The deploy user owns the files.</figcaption>
+        </figure>
+
+        <h2 id="app">A Node app with no dependencies</h2>
+        <p>This example uses only the Node standard library. That keeps the first deploy small. A real app can use Express or another framework; the service and proxy pattern is the same.</p>
+        <div class="code-block">
+          <pre><code>const http = require("http");
+
+const port = Number(process.env.PORT || 3000);
+const greeting = process.env.GREETING || "hello";
+
+const server = http.createServer((req, res) => {
+  if (req.url === "/health") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+  res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+  res.end(`${greeting} from ${process.env.HOSTNAME || "app"} at ${new Date().toISOString()}\n`);
+});
+
+server.listen(port, "127.0.0.1", () => {
+  console.log(`listening on 127.0.0.1:${port}`);
+});</code></pre>
+        </div>
+        <p>The app listens on <code>127.0.0.1</code>, reads its port and greeting from the environment, and exposes a <code>/health</code> route. The health route is useful for checks and monitoring.</p>
+
+        <h2 id="unit">Run it with systemd</h2>
+        <div class="code-block">
+          <pre><code>[Unit]
+Description=Shop app
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/srv/shop
+EnvironmentFile=/etc/shop.env
+ExecStart=/usr/bin/node /srv/shop/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+        </div>
+        <p>The service file is almost the same as Day 4. The only new part is the app. That is the point of the pattern: the supervisor does not care which language the app uses.</p>
+
+        <h2 id="nginx">Put Nginx in front</h2>
+        <div class="code-block">
+          <pre><code>server {
+    listen 80;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre>
+        </div>
+        <p><code>server_name _;</code> is a catch-all for this lab. In production, use your real domain. The <code>X-Forwarded-*</code> headers tell the app the original host and client address.</p>
+        <div class="code-block">
+          <pre><code>sudo ln -s /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/shop
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t
+sudo systemctl reload nginx</code></pre>
+        </div>
+        <p><code>nginx -t</code> must pass before reload. If it fails, Nginx keeps the old config running. Read the error, fix the file, and test again.</p>
+
+        <h2 id="verify">Verify one layer at a time</h2>
+        <div class="code-block">
+          <pre><code># 1. app on loopback
+curl -s http://127.0.0.1:3000/health
+
+# 2. proxy on loopback
+curl -s -H "Host: localhost" http://127.0.0.1/health
+
+# 3. public address
+curl -s http://&lt;public-ip&gt;/health
+
+# 4. service state
+systemctl status shop --no-pager
+
+# 5. proxy error log
+sudo tail -20 /var/log/nginx/error.log</code></pre>
+        </div>
+        <p>If step 1 fails, the app or service is the problem. If step 1 works and step 2 fails, Nginx is the problem. If step 2 works and step 3 fails, the firewall or security group is the problem. This is the six-layer model in practice.</p>
+
+        <h2 id="tls">HTTPS in one paragraph</h2>
+        <p>For a real domain, point DNS at the server, open port 443, then use Certbot to get a certificate and edit the Nginx config. Certbot also installs a renewal timer. Do not request a certificate for an IP address or a domain you do not control.</p>
+        <div class="code-block">
+          <pre><code>sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d shop.example.com
+sudo certbot renew --dry-run</code></pre>
+        </div>
+        <p>For this lab, HTTP on port 80 is enough. The goal is the deployment shape, not a public certificate.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>node --version
+nginx -v
+curl -s http://127.0.0.1:3000/health
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/
+systemctl status shop --no-pager</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which process owns port 3000? Which process owns port 80? What does <code>/health</code> return through the proxy?</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Loopback keeps the app private. Nginx is the only public entry point, which centralizes TLS, headers, and access rules.">
+          <fieldset>
+            <legend>1. Why does Node listen on 127.0.0.1 in this setup?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>It is faster</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>Only Nginx should expose it to the network</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Node cannot use other addresses</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>It avoids using a port</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="A 502 is a bad gateway. Nginx received the request but the upstream connection failed or returned an invalid response.">
+          <fieldset>
+            <legend>2. What does a 502 from Nginx usually mean?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>DNS failed</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>Nginx could not reach the upstream app</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>The certificate expired</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>The client sent a bad request</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="nginx -t parses the config and tests the files. Reload only after it passes.">
+          <fieldset>
+            <legend>3. Which command checks the Nginx config before reload?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>nginx -v</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>nginx -t</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>systemctl status nginx</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>curl localhost</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://nodejs.org/api/http.html"><code>Node.js http</code></a> — the standard library HTTP server.</p>
+          <p><a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html"><code>Nginx proxy_pass</code></a> — reverse proxy directives.</p>
+          <p><a href="https://certbot.eff.org/"><code>Certbot</code></a> — TLS certificates for Nginx.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0019-troubleshooting-with-evidence.html">← Lesson 1: Troubleshooting</a>
+          <a href="0021-production-runbook.html">Lesson 3: Runbook →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

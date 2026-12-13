@@ -42,9 +42,9 @@
 
 ## Current build status
 
-- Day 1 is built and published: three lessons, one lab, references, and handbook section. The learner reports Day 1 complete.
-- Day 2 is built and published: three lessons (users and groups, permission string, umask/ACL/sudo), one lab, a permissions reference, and four new Mermaid diagrams.
-- Day 2 learner lab is waiting for output.
-- Day 3 is not started. Build only after the learner asks.
-- Day 2 lab uses temporary `lab*` users and one short-lived sudoers file. Cleanup is part of the lab for safety.
+- Days 1–2 are built and published. The learner reports both days complete.
+- Days 3–7 are built and published: fifteen lessons, five labs, five reference pages, and sixteen new Mermaid diagrams. The course now has 21 lessons and seven labs.
+- Day 3 covers processes, signals, load, and memory. Day 4 covers systemd units, writing a service, logs, and timers. Day 5 covers IP, DNS, ports, firewalls, and SSH. Day 6 covers disks, fstab, packages, Bash, and security. Day 7 covers troubleshooting, the Node + Nginx deployment, and the final project.
+- The full course uses one Ubuntu server. Day 7 needs port 80 in the cloud security group.
+- Labs use temporary `lab*` names, one short-lived sudoers file, a file-backed loop disk, and a temporary SSH key. Cleanup is part of every lab.
 - A new session should read `MISSION.md`, `NOTES.md`, `PROGRESS.md`, and `learning-records/` before continuing.

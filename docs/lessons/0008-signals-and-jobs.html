@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signals and jobs — Linux for DevOps</title>
+  <meta name="description" content="Learn how signals stop or reload processes, how to use SIGTERM and SIGKILL safely, and how shell jobs work.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-03.html">Day 3</a>
+          <span>/</span>
+          <span>Lesson 2</span>
+        </div>
+        <span class="eyebrow">Day 3 · Lesson 2</span>
+        <h1>Signals and jobs</h1>
+        <p class="lead">Stopping a process is a request, not a punch. Learn which request to send, and you avoid lost data and half-dead services.</p>
+        <div class="meta-row">
+          <span>15 min read</span>
+          <span>15 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>What a signal is, and which signals matter every day.</li>
+            <li>How to stop a process politely, then forcefully.</li>
+            <li>How foreground jobs, background jobs, and <code>nohup</code> differ.</li>
+          </ul>
+        </div>
+
+        <h2 id="signal">A signal is a short message</h2>
+        <p>A <strong>signal</strong> is a small message from the kernel or another process. It asks a process to do something. The process can catch some signals and run cleanup code. It cannot catch others.</p>
+        <p>You send signals with <code>kill</code>. The name is confusing: <code>kill</code> does not always kill. It sends the signal you choose.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Signal</th><th>Number</th><th>Meaning</th><th>Can the process catch it?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>SIGTERM</code></td><td>15</td><td>Please stop. Run cleanup, close files, exit.</td><td>Yes</td></tr>
+              <tr><td><code>SIGKILL</code></td><td>9</td><td>Stop now. The kernel removes it.</td><td>No</td></tr>
+              <tr><td><code>SIGINT</code></td><td>2</td><td>Interrupt. This is what <code>Ctrl-C</code> sends.</td><td>Yes</td></tr>
+              <tr><td><code>SIGHUP</code></td><td>1</td><td>Hang up. Many daemons reload their config.</td><td>Yes</td></tr>
+              <tr><td><code>SIGSTOP</code></td><td>19</td><td>Pause. Cannot be caught.</td><td>No</td></tr>
+              <tr><td><code>SIGCONT</code></td><td>18</td><td>Continue after a stop.</td><td>Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <span class="callout-title">The everyday rule</span>
+          <p>Send <code>SIGTERM</code> first. Wait a few seconds. If the process is still there, send <code>SIGKILL</code>. Give the program a chance to save data and close connections.</p>
+        </div>
+
+        <h2 id="kill">Find the PID, then signal it</h2>
+        <div class="code-block">
+          <pre><code>pgrep -a sleep
+kill -TERM 4242
+kill -0 4242; echo "exit code: $?"
+kill -KILL 4242</code></pre>
+        </div>
+        <p><code>kill -0</code> sends no signal. It only checks whether the process exists. Exit code <code>0</code> means yes. A non-zero code means no.</p>
+        <p><code>pkill</code> matches by name, and <code>pkill -f</code> matches the full command line. That is powerful and easy to misuse. Run <code>pgrep -a</code> first and read the list.</p>
+
+        <h2 id="jobs">Foreground and background jobs</h2>
+        <p>Your shell can run one job in the foreground and many in the background. A foreground job owns the terminal. A background job does not.</p>
+        <div class="code-block">
+          <pre><code>sleep 300 &
+jobs -l
+# [1]+  4242 Running   sleep 300 &
+
+fg %1
+# press Ctrl-Z to pause it
+bg %1
+kill %1</code></pre>
+        </div>
+        <p><code>Ctrl-C</code> sends <code>SIGINT</code> to the foreground job. <code>Ctrl-Z</code> sends <code>SIGSTOP</code>. The job is paused, not ended. Use <code>bg</code> to continue it in the background, or <code>kill</code> to end it.</p>
+        <p>A background job still belongs to your shell. Close the terminal and it may receive <code>SIGHUP</code> and die. For a long task, use <code>nohup</code> or, better, a systemd service.</p>
+        <div class="code-block">
+          <pre><code>nohup ./backup.sh > backup.log 2>&1 &
+# the process ignores SIGHUP; output goes to backup.log</code></pre>
+        </div>
+        <p><code>2&gt;&amp;1</code> sends standard error to the same place as standard output. Without it, errors still go to the old terminal and can be lost.</p>
+
+        <h2 id="safe">Stop a service the right way</h2>
+        <p>For a service managed by systemd, do not hunt for the PID. Use the service command. systemd sends <code>SIGTERM</code>, waits for the unit’s timeout, then sends <code>SIGKILL</code> if needed.</p>
+        <div class="code-block">
+          <pre><code>systemctl stop nginx
+systemctl restart nginx
+systemctl status nginx --no-pager</code></pre>
+        </div>
+        <p>This keeps systemd’s state correct. If you kill the process directly, systemd may restart it, or the unit may show a failed state.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="signal-path" role="img" aria-label="Flow diagram of SIGTERM reaching a handler and cleanup, and SIGKILL going directly to the kernel"></div>
+          <noscript><p class="small muted">SIGTERM lets the program clean up. SIGKILL goes straight to the kernel. Use the hard signal only when the polite one does not work.</p></noscript>
+          <figcaption>SIGTERM lets the program clean up. SIGKILL goes straight to the kernel. Use the hard signal only when the polite one does not work.</figcaption>
+        </figure>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>sleep 300 &
+jobs -l
+kill -TERM %1
+sleep 1
+jobs -l
+
+bash -c 'trap "echo caught TERM; exit 0" TERM; sleep 300' &
+kill -TERM %1
+# watch for: caught TERM</code></pre>
+        </div>
+        <p><strong>Ask:</strong> why did the second job print a message? It installed a trap, which is a signal handler. The first job had no handler, so the default action ended it silently.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="SIGTERM is signal 15. It asks the process to exit and lets it run cleanup code. Always try it before SIGKILL.">
+          <fieldset>
+            <legend>1. What does SIGTERM mean?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>Stop immediately, no cleanup</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>Please stop and clean up</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Reload configuration</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Pause the process</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="Ctrl-C sends SIGINT, signal 2. A program can catch it and clean up, or exit with the default action.">
+          <fieldset>
+            <legend>2. Which signal does Ctrl-C send?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>SIGKILL</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>SIGHUP</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>SIGINT</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>SIGSTOP</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="SIGKILL cannot be caught. The process cannot flush buffers, finish a database transaction, or remove a lock file. Data can be lost.">
+          <fieldset>
+            <legend>3. Why is kill -9 a last resort?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>It is slower than SIGTERM</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>The process cannot clean up open files or finish writes</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>It only works on root processes</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>It restarts the service</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man7/signal.7.html"><code>man 7 signal</code></a> — signal names, numbers, and default actions.</p>
+          <p><a href="https://man7.org/linux/man-pages/man1/kill.1.html"><code>man 1 kill</code></a> — sending signals.</p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"><code>systemctl</code></a> — the safe way to stop a service.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0007-processes-and-pids.html">← Lesson 1: Processes</a>
+          <a href="0009-cpu-memory-and-load.html">Lesson 3: CPU and memory →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

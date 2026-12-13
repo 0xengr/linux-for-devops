@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 3: Processes and resource management — Linux for DevOps</title>
+  <meta name="description" content="Day 3 of Linux for DevOps: processes, PIDs, signals, jobs, CPU, memory, load average, and one practical lab.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Day 3</span>
+        </div>
+        <span class="eyebrow">Day 3 of 7</span>
+        <h1>Processes and resource management</h1>
+        <p class="lead">See what is running, who started it, what state it is in, and how much CPU and memory it uses. Then stop it safely.</p>
+        <div class="meta-row">
+          <span>3 lessons</span>
+          <span>1 lab</span>
+          <span>3–4 hours</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">By the end of Day 3</span>
+          <ul style="margin-bottom: 0;">
+            <li>You can read a process: PID, parent, state, CPU, and memory.</li>
+            <li>You can stop a process with the right signal, not always the hard one.</li>
+            <li>You can tell the difference between low free memory and a real memory problem.</li>
+            <li>You can read load average and explain it with the CPU count.</li>
+          </ul>
+        </div>
+
+        <h2 id="lessons">Day 3 lessons</h2>
+        <div class="grid grid-2">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 1</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Processes and PIDs</h3>
+            <p>Programs, processes, the process table, parent and child, states, and the live view in <code>/proc</code>.</p>
+            <a class="card-link" href="lessons/0007-processes-and-pids.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 2</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Signals and jobs</h3>
+            <p><code>SIGTERM</code>, <code>SIGKILL</code>, <code>Ctrl-C</code>, background jobs, <code>nohup</code>, and safe shutdown.</p>
+            <a class="card-link" href="lessons/0008-signals-and-jobs.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 3</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>CPU, memory, and load</h3>
+            <p>Load average, <code>free</code> versus available, page cache, swap, the OOM killer, and cgroup limits.</p>
+            <a class="card-link" href="lessons/0009-cpu-memory-and-load.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card card-accent">
+            <div class="day-card-top">
+              <span class="day-num">LAB</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Day 3 lab: find and stop a runaway process</h3>
+            <p>Build a process tree, create CPU load, send two different signals, and collect memory evidence. Try before you open the solutions.</p>
+            <a class="card-link" href="labs/day-03-lab.html">Open the lab →</a>
+          </article>
+        </div>
+
+        <h2 id="order">How to work through Day 3</h2>
+        <ol>
+          <li><strong>Read Lesson 1</strong>, then run <code>ps</code> and look inside <code>/proc/$$</code>.</li>
+          <li><strong>Read Lesson 2</strong>, then test <code>SIGTERM</code> and <code>SIGKILL</code> on a <code>sleep</code> job.</li>
+          <li><strong>Read Lesson 3</strong>, then compare <code>free -h</code> with <code>ps aux --sort=-%mem</code>.</li>
+          <li><strong>Do the lab.</strong> It creates only short-lived test processes.</li>
+          <li><strong>Take the quiz</strong> in each lesson from memory.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Use the process ID, not the name</span>
+          <p><code>pkill -f node</code> can stop the wrong process. First find the exact PID with <code>pgrep</code> or <code>ps</code>. Then send a signal to that number.</p>
+        </div>
+
+        <div class="callout callout-danger">
+          <span class="callout-title">Never test on PID 1</span>
+          <p>PID 1 is <code>systemd</code> on Ubuntu. It starts and supervises the system. Never send it a signal in a lab. Never run <code>kill -9 -1</code>. That targets almost every process on the machine.</p>
+        </div>
+
+        <h2 id="reference">Day 3 references</h2>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Processes</h3>
+            <p>States, <code>ps</code> formats, signals, memory fields, load, and a slow-server checklist.</p>
+            <a class="card-link" href="reference/processes.html">Open reference →</a>
+          </div>
+          <div class="card">
+            <h3>Glossary</h3>
+            <p>Short definitions for PID, signal, load average, page cache, and OOM killer.</p>
+            <a class="card-link" href="reference/glossary.html">Open glossary →</a>
+          </div>
+          <div class="card">
+            <h3>Handbook</h3>
+            <p>The compact version of Day 3 for quick review.</p>
+            <a class="card-link" href="handbook.html">Open handbook →</a>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Need Day 2 first?</span>
+          <p>Day 3 uses users and groups when you read process owners and service accounts. If <code>ps -o user=</code> is unclear, review Day 2 Lesson 1.</p>
+          <p><a class="btn btn-small btn-secondary" href="day-02.html">Review Day 2</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="day-02.html">← Day 2</a>
+          <a href="lessons/0007-processes-and-pids.html">Start Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

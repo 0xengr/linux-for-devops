@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Processes quick reference — Linux for DevOps</title>
+  <meta name="description" content="A printable Linux processes reference: ps, states, signals, load average, memory, OOM, and a slow-server checklist.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Reference</span>
+          <span>/</span>
+          <span>Processes quick reference</span>
+        </div>
+        <span class="eyebrow">Reference</span>
+        <h1>Processes quick reference</h1>
+        <p class="lead">Keep this page open while you debug a slow or stuck server. It covers process evidence, safe signals, memory, and load.</p>
+        <div class="meta-row">
+          <span>Quick lookup</span>
+          <span>Print friendly</span>
+          <span>Day 3</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <h1 style="display:none">Processes quick reference</h1>
+        <h2 id="read">Read a process</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Look for</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>What is running?</td><td><code>ps -ef</code></td><td>PID, PPID, user, command</td></tr>
+              <tr><td>What is my shell?</td><td><code>ps -o pid,ppid,stat,comm -p $$</code></td><td>Your PID and parent</td></tr>
+              <tr><td>Who is the parent tree?</td><td><code>pstree -p</code></td><td>Nested PIDs</td></tr>
+              <tr><td>What is using CPU?</td><td><code>ps aux --sort=-%cpu | head</code></td><td>First data row</td></tr>
+              <tr><td>What is using memory?</td><td><code>ps aux --sort=-%mem | head</code></td><td>RSS and %MEM</td></tr>
+              <tr><td>What is PID 1?</td><td><code>ps -p 1 -o comm=</code></td><td>Usually <code>systemd</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="states">Process states</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>State</th><th>Meaning</th><th>Typical action</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>R</code></td><td>Running or runnable</td><td>Check CPU and load</td></tr>
+              <tr><td><code>S</code></td><td>Sleeping, interruptible</td><td>Normal. Check what it waits for</td></tr>
+              <tr><td><code>D</code></td><td>Uninterruptible sleep, I/O</td><td>Check disk and network. Signal waits</td></tr>
+              <tr><td><code>T</code></td><td>Stopped</td><td>Use <code>bg</code> or <code>kill</code></td></tr>
+              <tr><td><code>Z</code></td><td>Zombie</td><td>Fix or restart the parent</td></tr>
+              <tr><td><code>I</code></td><td>Idle kernel thread</td><td>Ignore</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="signals">Signals</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Signal</th><th>Number</th><th>Use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>SIGTERM</code></td><td>15</td><td>Default stop request. Use first.</td></tr>
+              <tr><td><code>SIGKILL</code></td><td>9</td><td>Force stop. No cleanup. Last resort.</td></tr>
+              <tr><td><code>SIGINT</code></td><td>2</td><td><code>Ctrl-C</code> in a terminal.</td></tr>
+              <tr><td><code>SIGHUP</code></td><td>1</td><td>Often reload configuration.</td></tr>
+              <tr><td><code>SIGSTOP</code></td><td>19</td><td>Pause. Cannot be caught.</td></tr>
+              <tr><td><code>SIGCONT</code></td><td>18</td><td>Continue a paused process.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-block">
+          <pre><code>pgrep -a nginx          # find first
+kill -TERM &lt;pid&gt;        # ask politely
+kill -0 &lt;pid&gt;           # does it still exist?
+kill -KILL &lt;pid&gt;        # force, only if needed
+systemctl stop nginx    # best for a service</code></pre>
+        </div>
+        <h2 id="memory">CPU, memory, and load</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Read</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>How many CPUs?</td><td><code>nproc</code></td><td>Compare with load</td></tr>
+              <tr><td>How busy, over time?</td><td><code>uptime</code></td><td>1, 5, 15 minute load</td></tr>
+              <tr><td>What is running now?</td><td><code>top</code></td><td><code>us</code>, <code>sy</code>, <code>wa</code>, <code>id</code></td></tr>
+              <tr><td>How much memory is usable?</td><td><code>free -h</code></td><td><code>available</code>, not <code>free</code></td></tr>
+              <tr><td>Any swap traffic?</td><td><code>vmstat 1 5</code></td><td><code>si</code>, <code>so</code></td></tr>
+              <tr><td>Did OOM kill something?</td><td><code>journalctl -k | grep -i oom</code></td><td>Process name and memory</td></tr>
+              <tr><td>What are the limits?</td><td><code>systemctl show &lt;unit&gt; -p MemoryMax</code></td><td>cgroup settings</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="slow">Slow server checklist</h2>
+        <ol>
+          <li><strong>Load:</strong> run <code>uptime</code> and <code>nproc</code>. Is the queue longer than the CPU count?</li>
+          <li><strong>CPU:</strong> run <code>top</code>. Is <code>us</code> high, or <code>wa</code>?</li>
+          <li><strong>Memory:</strong> run <code>free -h</code>. Is <code>available</code> near zero? Is swap active?</li>
+          <li><strong>Process:</strong> sort by CPU and memory. Find the one process that changed.</li>
+          <li><strong>Disk:</strong> run <code>df -h</code> and <code>df -i</code>. A full disk looks like a slow app.</li>
+          <li><strong>Logs:</strong> read the app log and the kernel log before you restart anything.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Do not restart first</span>
+          <p>A restart removes the evidence. Read the state, the log, and the resource use. Then decide. If you must restart to restore service, copy the evidence first.</p>
+        </div>
+        <div class="next-links">
+          <a href="../index.html">← Course home</a>
+          <a href="../handbook.html">Handbook →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

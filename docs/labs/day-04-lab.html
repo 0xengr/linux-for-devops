@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 4 lab: run a real service — Linux for DevOps</title>
+  <meta name="description" content="A safe Day 4 lab. Create a systemd service, break its unit, read the journal, add a restart, and schedule a timer.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-04.html">Day 4</a>
+          <span>/</span>
+          <span>Lab</span>
+        </div>
+        <span class="eyebrow">Day 4 · Lab</span>
+        <h1>Day 4 lab: run a real service</h1>
+        <p class="lead">Install a tiny service under its own user. Break it, read the evidence, fix it, then supervise it and schedule a report.</p>
+        <div class="meta-row">
+          <span>60–75 min</span>
+          <span>Ubuntu or Fedora</span>
+          <span>Needs sudo</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">Before you start</span>
+          <p>Read Lessons 1–3 first. This lab creates one system user, one directory, one environment file, one service, and one timer. Every name starts with <code>lab</code>. Cleanup removes all of them.</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Safety</span>
+          <p>You need <code>sudo</code>. Do not edit any existing unit. Create only <code>lab-app.service</code>, <code>lab-report.service</code>, and <code>lab-report.timer</code>. Run the cleanup at the end.</p>
+        </div>
+
+        <div class="toc">
+          <h2>Lab parts</h2>
+          <ol>
+            <li><a href="#part-1">Part 1: Build the app</a></li>
+            <li><a href="#part-2">Part 2: Install the service</a></li>
+            <li><a href="#part-3">Part 3: Break the unit and read the journal</a></li>
+            <li><a href="#part-4">Part 4: Add a restart rule</a></li>
+            <li><a href="#part-5">Part 5: Add a timer</a></li>
+            <li><a href="#challenge">Challenge questions</a></li>
+            <li><a href="#cleanup">Cleanup</a></li>
+          </ol>
+        </div>
+
+        <h2 id="part-1">Part 1: Build the app</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Create a service user and directory</h3>
+        <div class="code-block">
+          <pre><code>sudo useradd --system --home /srv/lab-app --shell /usr/sbin/nologin labapp
+sudo mkdir -p /srv/lab-app
+sudo chown labapp:labapp /srv/lab-app
+id labapp</code></pre>
+        </div>
+            <p><strong>Predict:</strong> what shell will <code>labapp</code> have? Can you log in as this user?</p>
+            <p><strong>Notice:</strong> the shell is <code>/usr/sbin/nologin</code>. The account exists to own files and run a process, not to accept logins.</p>
+          </li>
+
+          <li>
+            <h3>Write the app script</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /srv/lab-app/app.sh > /dev/null <<'EOF'
+#!/bin/sh
+echo "app started at $(date -Is)"
+while true; do
+  echo "tick $(date -Is) greeting=${GREETING:-none}"
+  sleep 5
+done
+EOF
+sudo chmod 755 /srv/lab-app/app.sh
+sudo chown labapp:labapp /srv/lab-app/app.sh</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the script prints a line every 5 seconds. That gives you a predictable log to read.</p>
+          </li>
+
+          <li>
+            <h3>Create the environment file</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/lab-app.env > /dev/null <<'EOF'
+GREETING=hello-from-env
+EOF
+sudo chown root:labapp /etc/lab-app.env
+sudo chmod 640 /etc/lab-app.env
+ls -l /etc/lab-app.env</code></pre>
+        </div>
+            <p><strong>Ask:</strong> who can read this file? Root and members of group <code>labapp</code>. Other users cannot.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-2">Part 2: Install the service</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Write the unit</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/systemd/system/lab-app.service > /dev/null <<'EOF'
+[Unit]
+Description=Lab app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=labapp
+Group=labapp
+WorkingDirectory=/srv/lab-app
+EnvironmentFile=/etc/lab-app.env
+ExecStart=/srv/lab-app/app.sh
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now lab-app</code></pre>
+        </div>
+            <p><strong>Predict:</strong> which state will systemd report? Which user will own the process?</p>
+          </li>
+
+          <li>
+            <h3>Check the state and the process</h3>
+        <div class="code-block">
+          <pre><code>systemctl status lab-app --no-pager
+systemctl is-enabled lab-app
+systemctl is-active lab-app
+systemctl show lab-app -p MainPID -p User -p Restart
+ps -o pid,user,stat,comm -p "$(systemctl show lab-app -p MainPID --value)"</code></pre>
+        </div>
+            <p><strong>Notice:</strong> <code>enabled</code> and <code>active</code> are separate answers. The process runs as <code>labapp</code>, not root.</p>
+          </li>
+
+          <li>
+            <h3>Read the logs</h3>
+        <div class="code-block">
+          <pre><code>journalctl -u lab-app -n 10 --no-pager
+journalctl -u lab-app -f</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the greeting comes from the env file. Press <code>Ctrl-C</code> to stop following the log. The service keeps running.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-3">Part 3: Break the unit and read the journal</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Point ExecStart at the wrong path</h3>
+        <div class="code-block">
+          <pre><code>sudo sed -i 's#^ExecStart=.*#ExecStart=/srv/lab-app/missing.sh#' /etc/systemd/system/lab-app.service
+sudo systemctl daemon-reload
+sudo systemctl restart lab-app
+systemctl status lab-app --no-pager</code></pre>
+        </div>
+            <p><strong>Predict:</strong> will the old process keep running, or will the unit fail?</p>
+            <p><strong>Notice:</strong> the unit is <code>failed</code>. The status shows an exit code such as <code>203/EXEC</code>. That means systemd could not execute the path.</p>
+          </li>
+
+          <li>
+            <h3>Find the exact error</h3>
+        <div class="code-block">
+          <pre><code>journalctl -u lab-app -n 30 --no-pager
+systemctl cat lab-app | grep ExecStart</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the journal says the file does not exist or permission was denied. <code>systemctl cat</code> confirms what systemd loaded. Always check both.</p>
+          </li>
+
+          <li>
+            <h3>Fix it and clear the failed state</h3>
+        <div class="code-block">
+          <pre><code>sudo sed -i 's#^ExecStart=.*#ExecStart=/srv/lab-app/app.sh#' /etc/systemd/system/lab-app.service
+sudo systemctl daemon-reload
+sudo systemctl restart lab-app
+systemctl status lab-app --no-pager</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the unit returns to <code>active (running)</code>. A restart clears the failed state for this unit.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-4">Part 4: Add a restart rule</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Kill the main process</h3>
+        <div class="code-block">
+          <pre><code>MAIN=$(systemctl show lab-app -p MainPID --value)
+echo "main PID: $MAIN"
+sudo kill -KILL "$MAIN"
+sleep 5
+systemctl status lab-app --no-pager</code></pre>
+        </div>
+            <p><strong>Predict:</strong> will systemd restart it? How long will it take?</p>
+            <p><strong>Notice:</strong> systemd starts a new process because <code>Restart=on-failure</code> and <code>RestartSec=3</code> are set. The PID changes. This is a supervised service, not a process you started by hand.</p>
+          </li>
+
+          <li>
+            <h3>See the restart in the journal</h3>
+        <div class="code-block">
+          <pre><code>journalctl -u lab-app --since "2 minutes ago" --no-pager</code></pre>
+        </div>
+            <p><strong>Notice:</strong> look for <code>Main process exited, code=killed, status=9/KILL</code>, then <code>Scheduled restart job</code>, then a new <code>Started</code> line.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-5">Part 5: Add a timer</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Create a one-shot report service</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /usr/local/bin/lab-report.sh > /dev/null <<'EOF'
+#!/bin/sh
+echo "report at $(date -Is): disk $(df -h / | awk 'NR==2 {print $5}') used"
+EOF
+sudo chmod 755 /usr/local/bin/lab-report.sh
+
+sudo tee /etc/systemd/system/lab-report.service > /dev/null <<'EOF'
+[Unit]
+Description=Lab report
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lab-report.sh
+EOF</code></pre>
+        </div>
+            <p><strong>Notice:</strong> this service has no <code>[Install]</code> section. You do not enable it directly. The timer starts it.</p>
+          </li>
+
+          <li>
+            <h3>Create the timer</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/systemd/system/lab-report.timer > /dev/null <<'EOF'
+[Unit]
+Description=Run the lab report every minute
+
+[Timer]
+OnCalendar=minutely
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now lab-report.timer
+systemctl list-timers --all | head</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the timer appears in the list with a next run time. Wait up to one minute, then read the journal.</p>
+          </li>
+
+          <li>
+            <h3>Read the timer output</h3>
+        <div class="code-block">
+          <pre><code>journalctl -u lab-report -n 10 --no-pager
+systemctl status lab-report.timer --no-pager</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the report shows disk use. The timer unit is active, and the service unit ran once and exited. This is a clean scheduled job.</p>
+          </li>
+        </ol>
+
+        <h2 id="challenge">Challenge questions</h2>
+        <h3>1. The service is active but the app does nothing. What do you check first?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>Read <code>journalctl -u &lt;unit&gt; -n 50</code>. Then check <code>WorkingDirectory</code>, the user’s read access, and the exact command in <code>ExecStart</code>. <code>active</code> only means the main process is alive.</p>
+          </div>
+        </details>
+
+        <h3>2. Why does <code>systemctl start</code> not make a service start after reboot?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p><code>start</code> changes only the current state. The boot link comes from <code>enable</code>, which reads <code>[Install]</code>. Run <code>systemctl enable --now &lt;unit&gt;</code> to do both.</p>
+          </div>
+        </details>
+
+        <h3>3. The unit file is correct, but systemd still runs the old command. Why?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>You did not run <code>systemctl daemon-reload</code>. systemd caches unit files. Reload, then restart the service. <code>systemctl cat</code> shows the cached version.</p>
+          </div>
+        </details>
+
+        <h3>4. A timer runs every minute, but the job overlaps and runs twice. How do you prevent that?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>Keep the job short, or use <code>Type=oneshot</code> and let systemd refuse a second start while the first is active. For long jobs, add a lock in the script or use <code>RemainAfterExit</code> carefully. Check <code>systemctl status</code> for overlapping runs.</p>
+          </div>
+        </details>
+
+        <h3>5. Where do you put an API token for a service, and why?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>In an environment file such as <code>/etc/lab-app.env</code>, owned by root and the service group, mode <code>640</code>. Do not put it in the unit file: <code>systemctl cat</code> exposes unit files to more readers, and they are easy to copy into git.</p>
+          </div>
+        </details>
+
+        <h2 id="cleanup">Cleanup</h2>
+        <div class="code-block">
+          <pre><code>sudo systemctl disable --now lab-report.timer
+sudo systemctl disable --now lab-app
+sudo rm -f /etc/systemd/system/lab-report.timer
+sudo rm -f /etc/systemd/system/lab-report.service
+sudo rm -f /etc/systemd/system/lab-app.service
+sudo rm -f /usr/local/bin/lab-report.sh
+sudo rm -f /etc/lab-app.env
+sudo rm -rf /srv/lab-app
+sudo systemctl daemon-reload
+sudo userdel labapp
+systemctl list-units --all | grep lab || echo "no lab units left"</code></pre>
+        </div>
+        <div class="callout callout-danger">
+          <span class="callout-title">Check every name</span>
+          <p>Every unit and path starts with <code>lab</code>. Do not remove any other unit. If <code>grep lab</code> shows an unrelated service, stop and check the name.</p>
+        </div>
+        <ul class="checklist">
+          <li>I created a system user with no login shell.</li>
+          <li>I wrote a script and an environment file with tight permissions.</li>
+          <li>I installed a unit in <code>/etc/systemd/system</code>.</li>
+          <li>I used <code>daemon-reload</code>, <code>enable --now</code>, and <code>status</code>.</li>
+          <li>I broke <code>ExecStart</code>, read the journal, and fixed it.</li>
+          <li>I saw systemd restart a killed process.</li>
+          <li>I created a timer and read its output in the journal.</li>
+        </ul>
+        <div class="callout callout-ok">
+          <span class="callout-title">Day 4 complete</span>
+          <p>You can now run an app as a service. Day 5 connects that service to the network: IP, routes, DNS, ports, firewalls, and SSH.</p>
+          <p><a class="btn btn-small" href="../day-04.html">Review Day 4</a> <a class="btn btn-small btn-secondary" href="../reference/services.html">Services reference</a></p>
+        </div>
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>Tell me which step was confusing in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove real names, secrets, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../lessons/0012-logs-and-timers.html">← Lesson 3</a>
+          <a href="../reference/services.html">Services reference →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

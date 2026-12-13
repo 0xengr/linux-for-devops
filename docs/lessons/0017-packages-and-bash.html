@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Packages and operator Bash — Linux for DevOps</title>
+  <meta name="description" content="Learn apt and dpkg, repository metadata, security updates, and small Bash scripts with strict mode.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-06.html">Day 6</a>
+          <span>/</span>
+          <span>Lesson 2</span>
+        </div>
+        <span class="eyebrow">Day 6 · Lesson 2</span>
+        <h1>Packages and operator Bash</h1>
+        <p class="lead">Servers are built from packages and repeated tasks. Learn to inspect what is installed and write a script that fails loudly.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>25 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>How apt and dpkg divide the work.</li>
+            <li>How to inspect a package before and after install.</li>
+            <li>How to write a small Bash script that stops on error.</li>
+          </ul>
+        </div>
+
+        <h2 id="apt">apt plans, dpkg records</h2>
+        <p>On Ubuntu, <code>apt</code> works with repositories. It downloads package indexes, resolves dependencies, and calls <code>dpkg</code> to install the files. <code>dpkg</code> keeps the local database of what is installed.</p>
+        <div class="code-block">
+          <pre><code>sudo apt update
+apt list --upgradable
+sudo apt install tree
+dpkg -l | grep tree
+dpkg -L tree | head
+dpkg -S /usr/bin/tree
+sudo apt remove tree
+sudo apt autoremove</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Command</th><th>Question</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>apt update</code></td><td>Refresh the package lists from the repos.</td></tr>
+              <tr><td><code>apt upgrade</code></td><td>Install available upgrades.</td></tr>
+              <tr><td><code>apt install &lt;pkg&gt;</code></td><td>Install a package and its dependencies.</td></tr>
+              <tr><td><code>apt remove &lt;pkg&gt;</code></td><td>Remove the program, keep config.</td></tr>
+              <tr><td><code>apt purge &lt;pkg&gt;</code></td><td>Remove the program and config.</td></tr>
+              <tr><td><code>dpkg -L &lt;pkg&gt;</code></td><td>List files owned by a package.</td></tr>
+              <tr><td><code>dpkg -S &lt;path&gt;</code></td><td>Which package owns this file?</td></tr>
+              <tr><td><code>apt policy &lt;pkg&gt;</code></td><td>Installed and candidate versions.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>apt update</code> does not upgrade anything. It only refreshes metadata. This is a common source of confusion: a package looks old until the lists are updated.</p>
+        <p>Repositories are configured in <code>/etc/apt/sources.list</code> and <code>/etc/apt/sources.list.d/</code>. A third-party repository is a trust decision. Add only sources you trust, and prefer a signed repository with a pinned key.</p>
+
+        <h2 id="updates">Security updates</h2>
+        <div class="code-block">
+          <pre><code>sudo apt update
+sudo apt upgrade
+sudo apt install unattended-upgrades
+sudo dpkg-reconfigure --priority=low unattended-upgrades
+systemctl status unattended-upgrades --no-pager</code></pre>
+        </div>
+        <p><strong>unattended-upgrades</strong> installs security updates on a schedule. It is not a full patch strategy, but it closes known holes while you sleep. Read its log in <code>/var/log/unattended-upgrades/</code>.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="package-flow" role="img" aria-label="Package flow from Ubuntu repository to apt metadata, install, dpkg database, and installed files"></div>
+          <noscript><p class="small muted">apt refreshes repository metadata, resolves dependencies, and calls dpkg. dpkg writes the files and the local package database.</p></noscript>
+          <figcaption>apt refreshes repository metadata, resolves dependencies, and calls dpkg. dpkg writes the files and the local package database.</figcaption>
+        </figure>
+
+        <h2 id="bash">Bash for operators</h2>
+        <p>A good operator script is short, readable, and stops when something fails. The first line chooses the shell. The next line sets strict mode.</p>
+        <div class="code-block">
+          <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+# -e: stop on a failed command
+# -u: stop on an undefined variable
+# -o pipefail: a pipeline fails if any part fails</code></pre>
+        </div>
+        <p>Quote variables: <code>"$file"</code>, not <code>$file</code>. Unquoted values split on spaces and can become unexpected arguments. Use <code>[[ ... ]]</code> for tests. Check that required values exist before you delete anything.</p>
+        <div class="code-block">
+          <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+src="${1:-}"
+dest="${2:-}"
+if [[ -z "$src" || -z "$dest" ]]; then
+  echo "usage: $0 &lt;source-dir&gt; &lt;backup-dir&gt;" >&2
+  exit 2
+fi
+if [[ ! -d "$src" ]]; then
+  echo "source not found: $src" >&2
+  exit 1
+fi
+
+stamp="$(date +%Y%m%d-%H%M%S)"
+tar -czf "$dest/backup-$stamp.tar.gz" -C "$(dirname "$src")" "$(basename "$src")"
+echo "wrote $dest/backup-$stamp.tar.gz"</code></pre>
+        </div>
+        <p>This script refuses to run without two arguments. It fails if the source is missing. It writes a timestamped archive. That is enough for a small backup, and it is testable.</p>
+        <p>Run <code>shellcheck script.sh</code> if it is installed. It finds quoting and portability bugs that are easy to miss.</p>
+
+        <h2 id="schedule">Schedule it</h2>
+        <p>Use a systemd timer from Day 4 for a server task. Use cron only if the system already uses it or you need a quick one-liner.</p>
+        <div class="code-block">
+          <pre><code># crontab -e
+# minute hour day month weekday command
+30 2 * * * /usr/local/bin/backup.sh /srv/app /var/backups/app</code></pre>
+        </div>
+        <p>Both schedules run with a minimal environment and a different working directory. Use absolute paths inside the script. Test it with <code>sudo -u &lt;service-user&gt; /path/script</code> before you trust the timer.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>apt policy tree
+dpkg -l | awk '$1 == "ii" {print $2}' | head
+bash --version | head -1
+command -v shellcheck || echo "shellcheck not installed"</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which packages are installed? Is <code>shellcheck</code> available? If not, install it with <code>sudo apt install shellcheck</code>.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="apt update downloads fresh metadata. It does not change installed packages. apt upgrade does that.">
+          <fieldset>
+            <legend>1. What does apt update do?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>Upgrades every package</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>Refreshes the package lists</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Installs security updates only</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Reboots the server</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Strict mode turns silent failures into visible stops. It prevents a script from continuing after a failed step.">
+          <fieldset>
+            <legend>2. What does set -euo pipefail do?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>Makes the script run faster</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>Stops on errors, unset variables, and failed pipeline parts</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>Logs every command</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Runs the script as root</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="dpkg -L lists the files owned by an installed package. dpkg -S does the reverse: path to package.">
+          <fieldset>
+            <legend>3. Which command shows the files a package installed?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>apt show</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>dpkg -L</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>apt policy</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>dpkg -S</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html"><code>apt</code></a> — package management commands.</p>
+          <p><a href="https://man7.org/linux/man-pages/man1/dpkg.1.html"><code>dpkg</code></a> — the local package database.</p>
+          <p><a href="https://www.gnu.org/software/bash/manual/bash.html"><code>Bash manual</code></a> — parameters, tests, and strict mode.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0016-disks-mounts-and-space.html">← Lesson 1: Disks and mounts</a>
+          <a href="0018-server-security-basics.html">Lesson 3: Security basics →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

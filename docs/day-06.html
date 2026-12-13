@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 6: Storage, packages, Bash, and security — Linux for DevOps</title>
+  <meta name="description" content="Day 6 of Linux for DevOps: disks, mounts, fstab, df, du, apt, dpkg, operator Bash scripts, and server security checks.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Day 6</span>
+        </div>
+        <span class="eyebrow">Day 6 of 7</span>
+        <h1>Storage, packages, Bash, and security</h1>
+        <p class="lead">Know where space goes, how software arrives, how to script a repeatable task, and which security checks matter first.</p>
+        <div class="meta-row">
+          <span>3 lessons</span>
+          <span>1 lab</span>
+          <span>3–4 hours</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">By the end of Day 6</span>
+          <ul style="margin-bottom: 0;">
+            <li>You can explain disk, partition, filesystem, mount, and path.</li>
+            <li>You can find where space and inodes went.</li>
+            <li>You can install, inspect, and remove a package safely.</li>
+            <li>You can write a small Bash script that fails loudly.</li>
+            <li>You can run a basic security check on a server.</li>
+          </ul>
+        </div>
+
+        <h2 id="lessons">Day 6 lessons</h2>
+        <div class="grid grid-2">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 1</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Disks, mounts, and space</h3>
+            <p>Block devices, filesystems, <code>lsblk</code>, <code>df</code>, <code>du</code>, <code>fstab</code>, and deleted open files.</p>
+            <a class="card-link" href="lessons/0016-disks-mounts-and-space.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 2</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Packages and operator Bash</h3>
+            <p><code>apt</code>, <code>dpkg</code>, repositories, upgrades, and small scripts that stop on error.</p>
+            <a class="card-link" href="lessons/0017-packages-and-bash.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 3</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Server security basics</h3>
+            <p>Updates, least privilege, SSH, firewalls, secrets, failed logins, and the checks to run first.</p>
+            <a class="card-link" href="lessons/0018-server-security-basics.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card card-accent">
+            <div class="day-card-top">
+              <span class="day-num">LAB</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Day 6 lab: add a disk and write a backup</h3>
+            <p>Create a safe loopback disk, mount it, fill it, clean it, install a package, write a backup script, and run a security audit.</p>
+            <a class="card-link" href="labs/day-06-lab.html">Open the lab →</a>
+          </article>
+        </div>
+
+        <h2 id="order">How to work through Day 6</h2>
+        <ol>
+          <li><strong>Read Lesson 1</strong>, then run <code>lsblk</code>, <code>df -h</code>, and <code>df -i</code>.</li>
+          <li><strong>Read Lesson 2</strong>, then inspect one installed package with <code>dpkg -L</code>.</li>
+          <li><strong>Read Lesson 3</strong>, then check listening ports and failed logins.</li>
+          <li><strong>Do the lab.</strong> The disk is a file, not a real device. Cleanup removes it.</li>
+          <li><strong>Take the quiz</strong> in each lesson from memory.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">A full disk is a service outage</span>
+          <p>When <code>/</code> is full, logs stop, databases fail, and even SSH can break. Check <code>df -h</code> and <code>df -i</code> before you change application code.</p>
+        </div>
+
+        <div class="callout callout-danger">
+          <span class="callout-title">Never run mkfs on a device you did not create</span>
+          <p><code>mkfs</code> destroys a filesystem. In this lab you format a file attached to a loop device. Confirm the device name with <code>losetup -a</code> before every format command.</p>
+        </div>
+
+        <h2 id="reference">Day 6 references</h2>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Storage and packages</h3>
+            <p>Disks, mounts, <code>fstab</code>, space, <code>apt</code>, Bash, and security checks.</p>
+            <a class="card-link" href="reference/storage.html">Open reference →</a>
+          </div>
+          <div class="card">
+            <h3>Glossary</h3>
+            <p>Short definitions for block device, filesystem, mount, package, and audit.</p>
+            <a class="card-link" href="reference/glossary.html">Open glossary →</a>
+          </div>
+          <div class="card">
+            <h3>Handbook</h3>
+            <p>The compact version of Day 6 for quick review.</p>
+            <a class="card-link" href="handbook.html">Open handbook →</a>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Need Day 5 first?</span>
+          <p>Day 6 uses ports, packages, and SSH checks. If <code>ss -tulpn</code> is still unclear, review Day 5 Lesson 2.</p>
+          <p><a class="btn btn-small btn-secondary" href="day-05.html">Review Day 5</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="day-05.html">← Day 5</a>
+          <a href="lessons/0016-disks-mounts-and-space.html">Start Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPU, memory, and load — Linux for DevOps</title>
+  <meta name="description" content="Learn to read load average, CPU use, free versus available memory, swap, the OOM killer, and cgroup limits.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-03.html">Day 3</a>
+          <span>/</span>
+          <span>Lesson 3</span>
+        </div>
+        <span class="eyebrow">Day 3 · Lesson 3</span>
+        <h1>CPU, memory, and load</h1>
+        <p class="lead">A slow server is not always a busy server. Learn to separate CPU pressure, memory pressure, and disk wait with three commands.</p>
+        <div class="meta-row">
+          <span>18 min read</span>
+          <span>20 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>How to read load average next to the CPU count.</li>
+            <li>Why low free memory is normal, and when it is a real problem.</li>
+            <li>How to find the process that uses the most memory or CPU.</li>
+          </ul>
+        </div>
+
+        <h2 id="load">Load average is a queue length</h2>
+        <p><strong>Load average</strong> is the average number of processes that want CPU time, plus processes stuck in uninterruptible I/O sleep. You see three numbers: 1 minute, 5 minutes, and 15 minutes.</p>
+        <div class="code-block">
+          <pre><code>nproc
+uptime
+# 10:42:01 up 3 days,  load average: 0.20, 0.35, 0.42</code></pre>
+        </div>
+        <p>Compare the load with the number of CPUs. A load of <code>4.0</code> on a 2-CPU server means the queue is twice the size of the workers. A load of <code>4.0</code> on an 8-CPU server is fine.</p>
+        <p>The trend matters more than one number. A 1-minute load of <code>8</code> with a 15-minute load of <code>0.5</code> means a short spike. A 15-minute load of <code>8</code> means a long problem.</p>
+
+        <h2 id="cpu">Find the CPU user</h2>
+        <div class="code-block">
+          <pre><code>top
+# press 1 to see per-core use, q to quit
+
+ps aux --sort=-%cpu | head -6
+pidstat 1 3</code></pre>
+        </div>
+        <p><code>top</code> updates. Look at <code>%Cpu(s)</code>: <code>us</code> is user code, <code>sy</code> is kernel, <code>wa</code> is I/O wait, <code>id</code> is idle. High <code>wa</code> points at storage, not at your code.</p>
+        <p><code>pidstat</code> comes from the <code>sysstat</code> package. It shows per-process CPU over time. Install it with <code>sudo apt install sysstat</code> if you want it.</p>
+
+        <h2 id="memory">Memory: free is not the goal</h2>
+        <p>Linux uses spare RAM for the <strong>page cache</strong>. Cached file data makes reads fast. When a program needs memory, the kernel drops cache. So low <code>free</code> is normal and healthy.</p>
+        <div class="code-block">
+          <pre><code>free -h
+#                total        used        free      shared  buff/cache   available
+# Mem:           1.9Gi       620Mi       120Mi        12Mi       1.2Gi       1.1Gi
+# Swap:             0B          0B          0B</code></pre>
+        </div>
+        <p>Read <code>available</code>, not <code>free</code>. <code>available</code> is the kernel’s estimate of memory that a new program can use without swapping. If <code>available</code> is close to zero, you have a real problem.</p>
+        <p><strong>Swap</strong> is disk space used as slow memory. A little swap use is fine. Constant swapping, called thrashing, makes the server slow.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Field</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>total</code></td><td>All RAM the kernel can use.</td></tr>
+              <tr><td><code>used</code></td><td>Memory used by processes and the kernel.</td></tr>
+              <tr><td><code>free</code></td><td>RAM that is completely unused. Often small.</td></tr>
+              <tr><td><code>buff/cache</code></td><td>File cache and buffers. Reclaimable when needed.</td></tr>
+              <tr><td><code>available</code></td><td>The best single number. Memory a new app can likely use.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="oom">The OOM killer</h2>
+        <p>When memory runs out and swap cannot help, the kernel chooses a process and kills it. This is the <strong>OOM killer</strong>. The app disappears with no normal error, and the service manager may restart it.</p>
+        <div class="code-block">
+          <pre><code>journalctl -k | grep -i -E 'out of memory|oom-kill'
+dmesg | tail -30</code></pre>
+        </div>
+        <p>Look for <code>Out of memory: Killed process</code> and the process name. That is strong evidence. Do not guess. Read the log before you change memory settings.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="memory-layers" role="img" aria-label="Memory layers showing a process, resident memory, RAM, page cache, swap, and the OOM killer"></div>
+          <noscript><p class="small muted">A process uses resident memory (RSS). The kernel also keeps page cache. When RAM and swap are full, the OOM killer selects a process.</p></noscript>
+          <figcaption>A process uses resident memory (RSS). The kernel also keeps page cache. When RAM and swap are full, the OOM killer selects a process.</figcaption>
+        </figure>
+
+        <h2 id="limits">Limits: cgroups</h2>
+        <p>systemd can put a service in a <strong>cgroup</strong> (control group). A cgroup can limit memory and CPU. This protects the rest of the server from one noisy app.</p>
+        <div class="code-block">
+          <pre><code>systemctl show nginx -p MemoryMax -p CPUQuotaPerSecUSec
+# set a limit in a unit file:
+# [Service]
+# MemoryMax=512M
+# CPUQuota=80%</code></pre>
+        </div>
+        <p><code>MemoryMax=512M</code> means the kernel kills or throttles the service at the limit, not the whole server. <code>CPUQuota=80%</code> means 80 percent of one CPU.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>nproc
+uptime
+free -h
+ps aux --sort=-%mem | head -6
+vmstat 1 3</code></pre>
+        </div>
+        <p><strong>Ask:</strong> is your load higher or lower than your CPU count? Is <code>available</code> memory healthy? Which process uses the most resident memory?</p>
+        <p><strong>Notice:</strong> <code>vmstat</code> columns <code>r</code> (runnable) and <code>b</code> (blocked) match the idea of load. <code>si</code> and <code>so</code> show swap in and swap out. Non-zero values over time mean memory pressure.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="c" data-explanation="Available is the kernel estimate of memory a new workload can use. Free is often small because Linux uses spare RAM for cache.">
+          <fieldset>
+            <legend>1. Which memory number best tells you if a new app can start?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>free</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>buff/cache</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>available</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>shared</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Load counts processes that want CPU or wait for I/O. On 2 CPUs, a sustained load of 8 means heavy contention, not instant death.">
+          <fieldset>
+            <legend>2. A server has 2 CPUs and load average 8.0 for 15 minutes. What does that mean?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>The server is idle</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>The queue is about four times the CPU count</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>The server has 8 CPUs</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Memory is full</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="The kernel logs OOM events. journalctl -k shows kernel messages. dmesg also works if the ring buffer still holds the event.">
+          <fieldset>
+            <legend>3. Where do you confirm that the OOM killer ended a process?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>/etc/passwd</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>The kernel log, for example journalctl -k</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>The Nginx access log</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>The shell history</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man1/free.1.html"><code>man 1 free</code></a> — memory columns and what they mean.</p>
+          <p><a href="https://man7.org/linux/man-pages/man1/top.1.html"><code>man 1 top</code></a> — live process and CPU view.</p>
+          <p><a href="https://docs.kernel.org/admin-guide/cgroup-v2.html"><code>cgroup v2</code></a> — how the kernel limits CPU and memory.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0008-signals-and-jobs.html">← Lesson 2: Signals</a>
+          <a href="../labs/day-03-lab.html">Day 3 lab →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

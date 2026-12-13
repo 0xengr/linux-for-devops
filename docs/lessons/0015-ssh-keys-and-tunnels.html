@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSH keys and tunnels — Linux for DevOps</title>
+  <meta name="description" content="Learn SSH host and user keys, config files, local and remote tunnels, and safe server hardening.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-05.html">Day 5</a>
+          <span>/</span>
+          <span>Lesson 3</span>
+        </div>
+        <span class="eyebrow">Day 5 · Lesson 3</span>
+        <h1>SSH keys and tunnels</h1>
+        <p class="lead">SSH is how you reach a cloud server when everything else fails. Learn the keys, the permissions, and the tunnel before you need them.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>25 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>How SSH proves the server and the user identity.</li>
+            <li>How to use keys, a config file, and file permissions.</li>
+            <li>How to open a local tunnel and harden SSH without locking yourself out.</li>
+          </ul>
+        </div>
+
+        <h2 id="how">SSH is two checks</h2>
+        <p><strong>SSH</strong> (Secure Shell) gives you an encrypted terminal on a remote machine. Two checks happen:</p>
+        <ol>
+          <li>The client checks the <strong>host key</strong>. This proves the server is the one you expect.</li>
+          <li>The server checks your <strong>user key</strong> or password. This proves who you are.</li>
+        </ol>
+        <p>The first time you connect, SSH shows the host key fingerprint and asks you to trust it. It saves the key in <code>~/.ssh/known_hosts</code>. If the key changes later, SSH warns loudly. Do not ignore that warning without checking why.</p>
+
+        <h2 id="keys">Create and install a key</h2>
+        <div class="code-block">
+          <pre><code>ssh-keygen -t ed25519 -C "lab key" -f ~/.ssh/lab_key
+ls -l ~/.ssh/lab_key*
+# lab_key is private: 600
+# lab_key.pub is public: 644
+
+ssh-copy-id -i ~/.ssh/lab_key.pub &lt;user&gt;@&lt;server&gt;
+ssh -i ~/.ssh/lab_key &lt;user&gt;@&lt;server&gt;</code></pre>
+        </div>
+        <p>The private key never leaves your machine. The public key is copied to <code>~/.ssh/authorized_keys</code> on the server. The server can verify a signature but cannot rebuild the private key.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Path</th><th>Mode</th><th>Why</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>~/.ssh</code></td><td>700</td><td>Other users must not list or enter it.</td></tr>
+              <tr><td><code>~/.ssh/lab_key</code></td><td>600</td><td>The private key must stay private.</td></tr>
+              <tr><td><code>~/.ssh/authorized_keys</code></td><td>600 or 644</td><td>Only the owner may change it.</td></tr>
+              <tr><td><code>~/.ssh/config</code></td><td>600</td><td>It can contain host names and key paths.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>SSH refuses keys with loose permissions. If a key “does not work,” run <code>ls -ld ~/.ssh</code> and <code>ls -l ~/.ssh/authorized_keys</code> before you change the server config.</p>
+
+        <h2 id="config">Use a config file</h2>
+        <div class="code-block">
+          <pre><code># ~/.ssh/config
+Host lab
+    HostName &lt;public-ip&gt;
+    User ubuntu
+    IdentityFile ~/.ssh/lab_key
+    ServerAliveInterval 30
+
+# then simply:
+ssh lab</code></pre>
+        </div>
+        <p>The config file removes repetition and long commands. <code>ServerAliveInterval 30</code> sends a keepalive every 30 seconds, which helps with NAT timeouts.</p>
+
+        <h2 id="tunnel">A tunnel forwards a port</h2>
+        <p>A <strong>local forward</strong> opens a port on your machine and sends that traffic through SSH to a port on the server. The service can stay bound to <code>127.0.0.1</code> on the server.</p>
+        <div class="code-block">
+          <pre><code>ssh -L 8080:127.0.0.1:3000 lab
+# open http://127.0.0.1:8080 on your laptop
+# traffic goes through SSH to 127.0.0.1:3000 on the server</code></pre>
+        </div>
+        <p><code>-R</code> is a remote forward: it opens a port on the server and sends it back to your machine. <code>-J</code> jumps through a bastion host. <code>-D</code> opens a SOCKS proxy. Start with <code>-L</code>; it solves most debugging needs.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="ssh-tunnel" role="img" aria-label="SSH local port forward from a laptop localhost:8080 through the server to 127.0.0.1:3000"></div>
+          <noscript><p class="small muted">A local forward listens on your laptop and carries traffic inside SSH. The app on the server can stay on loopback.</p></noscript>
+          <figcaption>A local forward listens on your laptop and carries traffic inside SSH. The app on the server can stay on loopback.</figcaption>
+        </figure>
+
+        <h2 id="harden">Harden SSH in the right order</h2>
+        <p>Edit <code>/etc/ssh/sshd_config</code> or a file in <code>/etc/ssh/sshd_config.d/</code>. These are common safe settings:</p>
+        <div class="code-block">
+          <pre><code>PasswordAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+AllowUsers deploy ubuntu
+X11Forwarding no</code></pre>
+        </div>
+        <p>Before you restart SSH, test the config and keep your current session open:</p>
+        <div class="code-block">
+          <pre><code>sudo sshd -t
+sudo systemctl reload ssh
+# open a second terminal and test:
+ssh lab
+# if it fails, use the first session to fix the file</code></pre>
+        </div>
+        <div class="callout callout-warn">
+          <span class="callout-title">Never lock yourself out</span>
+          <p>Keep one working session open. Change one setting at a time. Test a new session. Only then close the old one. On AWS, the console’s EC2 Instance Connect or Session Manager is your fallback.</p>
+        </div>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>ls -la ~/.ssh
+ssh -G lab | head -20
+sudo sshd -T | grep -E 'permitrootlogin|passwordauthentication|pubkeyauthentication' </code></pre>
+        </div>
+        <p><strong>Ask:</strong> which key would SSH use for the host <code>lab</code>? Is password login enabled? Is root login allowed?</p>
+        <p><strong>Notice:</strong> <code>sshd -T</code> prints the effective config after all includes. Read it instead of guessing which file won.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="The private key never leaves your machine. Copy only the public key to the server’s authorized_keys file.">
+          <fieldset>
+            <legend>1. Which key stays on your laptop?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>The public key</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>The private key</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Both keys</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>The host key</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="A local forward listens locally and sends traffic through SSH to the target on the remote side. The app can stay on loopback.">
+          <fieldset>
+            <legend>2. What does ssh -L 8080:127.0.0.1:3000 lab do?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>Opens port 8080 on the server</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>Opens port 8080 on your laptop and forwards to port 3000 on the server</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>Copies a file</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Starts a web server</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Test key login before disabling passwords. Keep an existing session open so you can revert the change.">
+          <fieldset>
+            <legend>3. You set PasswordAuthentication no and cannot log in. What should you have done first?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>Restarted the whole server</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>Tested a key login in a second session</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>Deleted known_hosts</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>Changed the port</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man5/ssh_config.5.html"><code>man 5 ssh_config</code></a> — client configuration and forwards.</p>
+          <p><a href="https://man7.org/linux/man-pages/man5/sshd_config.5.html"><code>man 5 sshd_config</code></a> — server settings.</p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/security/openssh-server/"><code>Ubuntu Server: OpenSSH</code></a> — key setup and hardening.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0014-ports-and-firewalls.html">← Lesson 2: Ports and firewalls</a>
+          <a href="../labs/day-05-lab.html">Day 5 lab →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

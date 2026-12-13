@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 3 lab: find and stop a runaway process — Linux for DevOps</title>
+  <meta name="description" content="A safe Day 3 lab. Read a process tree, create CPU load, send SIGTERM and SIGKILL, and collect memory evidence.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-03.html">Day 3</a>
+          <span>/</span>
+          <span>Lab</span>
+        </div>
+        <span class="eyebrow">Day 3 · Lab</span>
+        <h1>Day 3 lab: find and stop a runaway process</h1>
+        <p class="lead">Build a process tree. Create load. Send two different signals. Collect memory evidence. Try each step before you open the solution.</p>
+        <div class="meta-row">
+          <span>45–60 min</span>
+          <span>Ubuntu or Fedora</span>
+          <span>No sudo needed</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">Before you start</span>
+          <p>Read Lessons 1–3 first. This lab starts short-lived test processes and removes them. It does not change system files and does not need a reboot.</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Safety</span>
+          <p>Use only the PIDs that this lab creates. Do not kill PID 1, <code>sshd</code>, your shell, or any process owned by another person. If a command shows many matching processes, stop and read the list before you send a signal.</p>
+        </div>
+
+        <div class="toc">
+          <h2>Lab parts</h2>
+          <ol>
+            <li><a href="#part-1">Part 1: Read your process tree</a></li>
+            <li><a href="#part-2">Part 2: Run a background job</a></li>
+            <li><a href="#part-3">Part 3: Create CPU load</a></li>
+            <li><a href="#part-4">Part 4: Send two different signals</a></li>
+            <li><a href="#part-5">Part 5: Collect memory evidence</a></li>
+            <li><a href="#challenge">Challenge questions</a></li>
+            <li><a href="#cleanup">Cleanup</a></li>
+          </ol>
+        </div>
+
+        <h2 id="part-1">Part 1: Read your process tree</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Find your shell</h3>
+        <div class="code-block">
+          <pre><code>echo $$
+ps -o pid,ppid,stat,user,comm -p $$
+pstree -p | head -20</code></pre>
+        </div>
+            <p><strong>Predict:</strong> what is the PPID of your shell? Follow the numbers up. You should reach <code>sshd</code>, then PID 1.</p>
+            <p><strong>Notice:</strong> <code>pstree</code> draws the tree with PIDs in parentheses. Children sit under their parent.</p>
+          </li>
+
+          <li>
+            <h3>Read the live files</h3>
+        <div class="code-block">
+          <pre><code>cat /proc/$$/status | head -12
+readlink /proc/$$/cwd
+ls -l /proc/$$/fd | head</code></pre>
+        </div>
+            <p><strong>Notice:</strong> <code>State:</code> is usually <code>S</code> (sleeping) while your shell waits for input. <code>fd</code> shows descriptors 0, 1, and 2 for input, output, and error.</p>
+            <p><strong>Ask:</strong> which terminal device is attached to your shell? The <code>fd</code> links show it.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-2">Part 2: Run a background job</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Start a sleep job</h3>
+        <div class="code-block">
+          <pre><code>sleep 300 &
+jobs -l</code></pre>
+        </div>
+            <p><strong>Predict:</strong> does the shell return a prompt immediately? What job number appears?</p>
+            <p><strong>Notice:</strong> the shell prints a job number and a PID. The job is in the background. You can keep typing.</p>
+          </li>
+
+          <li>
+            <h3>Move it between foreground and background</h3>
+        <div class="code-block">
+          <pre><code>fg %1
+# press Ctrl-Z
+bg %1
+jobs -l</code></pre>
+        </div>
+            <p><strong>Notice:</strong> <code>Ctrl-Z</code> pauses the job. The state becomes <code>Stopped</code>. <code>bg</code> continues it in the background.</p>
+            <p><strong>Ask:</strong> which signal did <code>Ctrl-Z</code> send? It is <code>SIGSTOP</code>, signal 19.</p>
+          </li>
+
+          <li>
+            <h3>End the job politely</h3>
+        <div class="code-block">
+          <pre><code>kill -TERM %1
+sleep 1
+jobs -l</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the job disappears from the list. No cleanup message appears because <code>sleep</code> has no handler.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-3">Part 3: Create CPU load</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Start one busy process</h3>
+        <div class="code-block">
+          <pre><code>yes > /dev/null &
+BUSY=$!
+echo "busy PID: $BUSY"
+ps -o pid,stat,pcpu,comm -p "$BUSY"</code></pre>
+        </div>
+            <p><strong>Predict:</strong> what state will the process be in? Which CPU percentage do you expect?</p>
+            <p><strong>Notice:</strong> state <code>R</code>, CPU near 100 percent. <code>yes</code> writes a line forever, but the output goes to <code>/dev/null</code>.</p>
+          </li>
+
+          <li>
+            <h3>See the load and the queue</h3>
+        <div class="code-block">
+          <pre><code>uptime
+nproc
+top -b -n1 | head -12
+ps aux --sort=-%cpu | head -5</code></pre>
+        </div>
+            <p><strong>Notice:</strong> on a small server, one busy process may not move the 1-minute load much. The 5- and 15-minute numbers are averages, so they react slowly.</p>
+            <p><strong>Ask:</strong> if your server has 2 CPUs and this one process is busy, how much spare CPU is left?</p>
+          </li>
+
+          <li>
+            <h3>Stop it</h3>
+        <div class="code-block">
+          <pre><code>kill -TERM "$BUSY"
+sleep 1
+kill -0 "$BUSY"; echo "exit code: $?"</code></pre>
+        </div>
+            <p><strong>Notice:</strong> exit code 1 means the process is gone. Exit code 0 would mean it still exists.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-4">Part 4: Send two different signals</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Watch SIGTERM run a handler</h3>
+        <div class="code-block">
+          <pre><code>bash -c 'trap "echo caught TERM; exit 0" TERM; sleep 300' &
+GRACEFUL=$!
+sleep 1
+kill -TERM "$GRACEFUL"
+sleep 1
+kill -0 "$GRACEFUL"; echo "still there? exit code: $?"</code></pre>
+        </div>
+            <p><strong>Predict:</strong> will the handler print the message before the process exits?</p>
+            <p><strong>Notice:</strong> <code>caught TERM</code> appears, then the exit code is 1. The process had time to run code.</p>
+          </li>
+
+          <li>
+            <h3>Watch SIGKILL skip the handler</h3>
+        <div class="code-block">
+          <pre><code>bash -c 'trap "echo caught TERM; exit 0" TERM; sleep 300' &
+STUBBORN=$!
+sleep 1
+kill -KILL "$STUBBORN"
+sleep 1
+kill -0 "$STUBBORN"; echo "still there? exit code: $?"</code></pre>
+        </div>
+            <p><strong>Notice:</strong> no message appears. <code>SIGKILL</code> cannot be caught. The kernel removes the process immediately.</p>
+            <p><strong>Ask:</strong> in a real database or web app, what could be lost with <code>SIGKILL</code>? Open transactions, buffered logs, and lock files are common examples.</p>
+          </li>
+        </ol>
+
+        <h2 id="part-5">Part 5: Collect memory evidence</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Read memory and find the top user</h3>
+        <div class="code-block">
+          <pre><code>free -h
+ps aux --sort=-%mem | head -6
+vmstat 1 3</code></pre>
+        </div>
+            <p><strong>Predict:</strong> will <code>free</code> be small? Will <code>available</code> be larger?</p>
+            <p><strong>Notice:</strong> <code>buff/cache</code> can be large. That is normal. Read <code>available</code> for the real headroom. In <code>vmstat</code>, <code>si</code> and <code>so</code> should be near zero on a healthy server.</p>
+          </li>
+
+          <li>
+            <h3>Look for past OOM events</h3>
+        <div class="code-block">
+          <pre><code>journalctl -k --no-pager | grep -i -E 'out of memory|oom-kill' | tail -5</code></pre>
+        </div>
+            <p><strong>Notice:</strong> no output is good news. If you see <code>Killed process</code>, the kernel ended something to save the server. Read the process name and the memory numbers.</p>
+          </li>
+        </ol>
+
+        <h2 id="challenge">Challenge questions</h2>
+        <h3>1. A zombie is not using CPU. Why does it still exist?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>A zombie has finished, but its parent has not read the exit status yet. The kernel keeps a small record until the parent calls <code>wait()</code>. You cannot kill a zombie. Fix or restart the parent.</p>
+          </div>
+        </details>
+
+        <h3>2. Load is 0.4, but the app is slow. Is CPU the problem?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>Not necessarily. The app may wait on disk, a database, or the network. A low load with high <code>wa</code> in <code>top</code> points at I/O. Check <code>iostat</code>, the app log, and the database before adding CPU.</p>
+          </div>
+        </details>
+
+        <h3>3. Why does <code>kill -9</code> not remove a process in state D?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>State D is uninterruptible sleep, usually waiting for disk or network I/O. Signals stay pending until the I/O finishes or fails. A stuck D state can point at a storage problem.</p>
+          </div>
+        </details>
+
+        <h3>4. The server shows 200 MB free and 1.4 GB available. Is it out of memory?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p>No. The kernel can reclaim page cache when a program needs RAM. <code>available</code> is the useful number. If <code>available</code> is near zero and swap traffic is high, then you have memory pressure.</p>
+          </div>
+        </details>
+
+        <h3>5. You must stop Nginx. Why use <code>systemctl stop nginx</code> instead of <code>pkill nginx</code>?</h3>
+        <p>Try it first. Then open the solution.</p>
+        <details class="solution">
+          <summary>Show solution</summary>
+          <div class="solution-body">
+            <p><code>systemctl</code> updates the unit state and sends signals in the right order. It can also restart the service cleanly. <code>pkill</code> may hit worker processes and leave systemd confused about the unit state.</p>
+          </div>
+        </details>
+
+        <h2 id="cleanup">Cleanup</h2>
+        <p>List your jobs and stop any that remain:</p>
+        <div class="code-block">
+          <pre><code>jobs -l
+kill %1 %2 2>/dev/null
+jobs -l</code></pre>
+        </div>
+        <p>All lab files were in memory or under <code>/dev/null</code>. There is nothing else to remove.</p>
+        <ul class="checklist">
+          <li>I read PID and PPID for my own shell.</li>
+          <li>I used <code>pstree</code> to follow the process tree.</li>
+          <li>I read <code>/proc/$$/status</code>, <code>cwd</code>, and <code>fd</code>.</li>
+          <li>I moved a job between foreground and background.</li>
+          <li>I created CPU load with <code>yes</code> and found it with <code>ps</code>.</li>
+          <li>I saw the difference between <code>SIGTERM</code> and <code>SIGKILL</code>.</li>
+          <li>I compared <code>free</code> with <code>available</code>.</li>
+          <li>I checked the kernel log for OOM events.</li>
+        </ul>
+        <div class="callout callout-ok">
+          <span class="callout-title">Day 3 complete</span>
+          <p>If you can explain PID, PPID, state, SIGTERM, and available memory without notes, you are ready for Day 4: systemd, services, and logs.</p>
+          <p><a class="btn btn-small" href="../day-03.html">Review Day 3</a> <a class="btn btn-small btn-secondary" href="../reference/processes.html">Processes reference</a></p>
+        </div>
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>Tell me which step was confusing in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove real names, secrets, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../lessons/0009-cpu-memory-and-load.html">← Lesson 3</a>
+          <a href="../reference/processes.html">Processes reference →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

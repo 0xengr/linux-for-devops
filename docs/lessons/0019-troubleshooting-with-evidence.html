@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting with evidence — Linux for DevOps</title>
+  <meta name="description" content="Learn a practical troubleshooting loop, four first questions, the six-layer request model, and how to preserve evidence.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-07.html">Day 7</a>
+          <span>/</span>
+          <span>Lesson 1</span>
+        </div>
+        <span class="eyebrow">Day 7 · Lesson 1</span>
+        <h1>Troubleshooting with evidence</h1>
+        <p class="lead">Good debugging is not fast typing. It is a short list of questions, one test at a time, and a note of what changed.</p>
+        <div class="meta-row">
+          <span>18 min read</span>
+          <span>15 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>Why a restart is not a diagnosis.</li>
+            <li>A six-layer model that finds the failing layer fast.</li>
+            <li>The four questions to ask before you change anything.</li>
+          </ul>
+        </div>
+
+        <h2 id="method">Symptom, evidence, cause</h2>
+        <p>A <strong>symptom</strong> is what the user sees: “the site is down,” “it is slow,” “login fails.” A <strong>cause</strong> is the one change that explains the symptom. Most of the work is between those two points.</p>
+        <p>Use this loop:</p>
+        <ol>
+          <li>State the symptom in one sentence.</li>
+          <li>Collect evidence without changing anything.</li>
+          <li>Form one hypothesis that explains all the evidence.</li>
+          <li>Run the smallest test that can prove it wrong.</li>
+          <li>Fix one thing, then verify the original symptom.</li>
+        </ol>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="evidence-loop" role="img" aria-label="Troubleshooting loop: symptom, evidence, hypothesis, test, fix, verify"></div>
+          <noscript><p class="small muted">The loop is deliberate. Collect evidence before a change, then verify the symptom after the fix. Record what you changed.</p></noscript>
+          <figcaption>The loop is deliberate. Collect evidence before a change, then verify the symptom after the fix. Record what you changed.</figcaption>
+        </figure>
+
+        <h2 id="questions">Four questions first</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Why it helps</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>What changed?</td><td>Most incidents follow a deploy, a config edit, a patch, or a disk fill.</td></tr>
+              <tr><td>When did it last work?</td><td>Narrows the log window and the likely change.</td></tr>
+              <tr><td>Who is affected?</td><td>One user, one path, one region, or everyone?</td></tr>
+              <tr><td>What is the exact error?</td><td>A status code and a log line beat “it does not work.”</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Write the answers down. In a real incident, the notes are also the handover. Do not keep the timeline in your head.</p>
+
+        <h2 id="layers">The six layers</h2>
+        <p>A web request passes through layers. Test from the outside in, and stop at the first layer that fails.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Layer</th><th>Question</th><th>First command</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1. DNS</td><td>Does the name resolve to the right address?</td><td><code>getent hosts &lt;name&gt;</code></td></tr>
+              <tr><td>2. TCP</td><td>Is the port open and reachable?</td><td><code>ss -tulpn</code>, <code>nc -vz</code></td></tr>
+              <tr><td>3. TLS</td><td>Is the certificate valid for this name?</td><td><code>curl -vI https://...</code></td></tr>
+              <tr><td>4. HTTP</td><td>What status code comes back?</td><td><code>curl -I</code></td></tr>
+              <tr><td>5. App</td><td>Is the process alive and what does it log?</td><td><code>systemctl status</code>, <code>journalctl</code></td></tr>
+              <tr><td>6. Resource</td><td>Is CPU, memory, disk, or permission the limit?</td><td><code>df -h</code>, <code>free -h</code>, <code>namei -l</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="troubleshoot-layers" role="img" aria-label="Six troubleshooting layers: DNS, TCP, TLS, HTTP, application, and resource"></div>
+          <noscript><p class="small muted">Test one layer at a time. A 502 is not a DNS problem. A timeout is not a 404. The failing layer decides which commands are useful.</p></noscript>
+          <figcaption>Test one layer at a time. A 502 is not a DNS problem. A timeout is not a 404. The failing layer decides which commands are useful.</figcaption>
+        </figure>
+
+        <h2 id="stop">Stop restarting first</h2>
+        <p>A restart often makes the symptom disappear and destroys the evidence. Sometimes you must restart to restore service. That is fine, but copy the evidence first:</p>
+        <div class="code-block">
+          <pre><code>systemctl status &lt;unit&gt; --no-pager > /tmp/incident-status.txt
+journalctl -u &lt;unit&gt; -n 200 --no-pager > /tmp/incident-app.log
+dmesg | tail -100 > /tmp/incident-kernel.log
+df -h > /tmp/incident-disk.txt
+free -h >> /tmp/incident-disk.txt
+ss -tulpn > /tmp/incident-sockets.txt</code></pre>
+        </div>
+        <p>Then restart. You still have the state from before the restart. In a team, attach these files to the incident ticket.</p>
+
+        <h2 id="permission">The permission trap</h2>
+        <p>A service can run as a normal user and still fail to read its own files. <code>ls -l</code> shows the file, but not the parent directories. <code>namei -l</code> shows every component.</p>
+        <div class="code-block">
+          <pre><code>namei -l /srv/shop/server.js
+sudo -u deploy test -r /srv/shop/server.js && echo readable
+sudo -u deploy test -x /srv/shop && echo enterable</code></pre>
+        </div>
+        <p>This is faster than guessing. Run the exact test as the exact user. A root shell can read almost anything, so testing as root proves nothing about the service.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>systemctl --failed
+journalctl -p err -b --no-pager | tail -20
+df -h
+free -h
+ss -tulpn</code></pre>
+        </div>
+        <p><strong>Ask:</strong> is any unit failed? Is any filesystem above 80 percent? Is any unexpected port open? These four commands cover many incidents before you read a single line of app code.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="A 502 comes from a proxy that could reach the client but not the upstream app. DNS, TCP, and the proxy are working enough to return a response.">
+          <fieldset>
+            <legend>1. The site returns 502. Which layer is working?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>DNS</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>TCP and HTTP to the proxy</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>The upstream app</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>The disk</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Restarting may clear the failed state, rotate the process, or lose in-memory context. Copy status, journal, kernel, disk, and sockets first.">
+          <fieldset>
+            <legend>2. Why copy logs before a restart?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>To make the restart faster</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>A restart can remove the evidence</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>systemd deletes logs on restart</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>It is required by apt</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Test as the service user and inspect every parent directory with namei. chmod 777 hides the ownership problem and widens access.">
+          <fieldset>
+            <legend>3. A file is readable by root but the service cannot read it. What do you run?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>chmod 777</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>sudo -u &lt;service-user&gt; test -r <path> and namei -l</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>systemctl restart</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>reboot</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man1/namei.1.html"><code>man 1 namei</code></a> — follow a path and show permissions at each step.</p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"><code>systemctl</code></a> — status and failed units.</p>
+          <p><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"><code>HTTP status codes</code></a> — what 404, 502, and 504 mean.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../day-07.html">← Day 7 overview</a>
+          <a href="0020-deploy-node-with-nginx.html">Lesson 2: Deploy Node.js →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

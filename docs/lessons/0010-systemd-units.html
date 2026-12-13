@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>systemd units and services — Linux for DevOps</title>
+  <meta name="description" content="Learn what systemd manages, how unit files are structured, where they live, and how start differs from enable.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-04.html">Day 4</a>
+          <span>/</span>
+          <span>Lesson 1</span>
+        </div>
+        <span class="eyebrow">Day 4 · Lesson 1</span>
+        <h1>systemd units and services</h1>
+        <p class="lead">A service is not a process you hope stays alive. It is a contract with PID 1. Learn the contract and the server can restart itself.</p>
+        <div class="meta-row">
+          <span>18 min read</span>
+          <span>15 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>What systemd is and why PID 1 matters.</li>
+            <li>The unit types you will meet on a normal server.</li>
+            <li>How to read a unit file and how the service lifecycle works.</li>
+          </ul>
+        </div>
+
+        <h2 id="init">One process starts the rest</h2>
+        <p><strong>systemd</strong> is the init system on Ubuntu. It is PID 1. It starts the system, starts services, and keeps track of their state.</p>
+        <p>Before systemd, servers used scripts in <code>/etc/init.d</code>. People started services by hand and hoped they stayed up. systemd made service state a first-class idea: started, stopped, failed, enabled at boot.</p>
+        <div class="code-block">
+          <pre><code>ps -p 1 -o pid,comm,args
+systemctl --version
+systemctl is-system-running</code></pre>
+        </div>
+        <p><code>is-system-running</code> prints <code>running</code>, <code>degraded</code>, or <code>starting</code>. <code>degraded</code> means at least one unit failed. It is a fast first check.</p>
+
+        <h2 id="units">A unit is one thing systemd manages</h2>
+        <p>A <strong>unit</strong> is a config file with a suffix that tells systemd what kind of thing it manages.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Unit type</th><th>Suffix</th><th>Manages</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Service</td><td>.service</td><td>A long-running process or a one-shot task.</td></tr>
+              <tr><td>Timer</td><td>.timer</td><td>A schedule that starts another unit.</td></tr>
+              <tr><td>Socket</td><td>.socket</td><td>A listening socket that can start a service on demand.</td></tr>
+              <tr><td>Mount</td><td>.mount</td><td>A filesystem mount.</td></tr>
+              <tr><td>Target</td><td>.target</td><td>A group of units, like a boot stage.</td></tr>
+              <tr><td>Path</td><td>.path</td><td>A file or directory watch.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>You will write <code>.service</code> and <code>.timer</code> files. The rest are useful to recognize.</p>
+
+        <h2 id="anatomy">The three sections</h2>
+        <p>Most service units have three sections. Each section answers a different question.</p>
+        <div class="code-block">
+          <pre><code>[Unit]
+Description=My app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/srv/myapp
+ExecStart=/usr/bin/node /srv/myapp/server.js
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Section</th><th>Question</th><th>Common keys</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>[Unit]</code></td><td>What is this, and what does it need?</td><td><code>Description</code>, <code>After</code>, <code>Wants</code></td></tr>
+              <tr><td><code>[Service]</code></td><td>How do I run it?</td><td><code>ExecStart</code>, <code>User</code>, <code>WorkingDirectory</code>, <code>Restart</code></td></tr>
+              <tr><td><code>[Install]</code></td><td>When should it start at boot?</td><td><code>WantedBy</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>After=network-online.target</code> orders startup. It does not require the network. <code>Wants=</code> pulls the network target in. For most web apps, both lines are a good default.</p>
+        <p><code>Type=simple</code> means the process started by <code>ExecStart</code> stays in the foreground. That is the normal choice for Node, Python, and Go apps. Do not daemonize your app yourself.</p>
+
+        <h2 id="where">Where unit files live</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Path</th><th>Who writes it</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/usr/lib/systemd/system</code></td><td>Packages</td><td>Do not edit. Updates overwrite it.</td></tr>
+              <tr><td><code>/etc/systemd/system</code></td><td>You and the admin</td><td>Your units and overrides.</td></tr>
+              <tr><td><code>/run/systemd/system</code></td><td>Runtime tools</td><td>Temporary. Lost on reboot.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>systemctl cat nginx</code> prints the unit file and any drop-ins. A <strong>drop-in</strong> is a small file in a <code>.d</code> directory that adds or changes keys without copying the whole unit. Create one with <code>sudo systemctl edit nginx</code>.</p>
+
+        <h2 id="lifecycle">Start, stop, enable, disable</h2>
+        <p><code>start</code> changes the current state. <code>enable</code> changes what happens at boot. They are separate. A service can be running now and still be disabled for the next boot.</p>
+        <div class="code-block">
+          <pre><code>sudo systemctl start nginx
+systemctl status nginx --no-pager
+sudo systemctl enable nginx
+sudo systemctl enable --now nginx
+sudo systemctl disable nginx
+sudo systemctl restart nginx
+sudo systemctl reload nginx</code></pre>
+        </div>
+        <p><code>restart</code> stops and starts. <code>reload</code> asks the service to re-read its config without a full stop. Not every service supports reload; check <code>systemctl reload-or-restart</code>.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="service-lifecycle" role="img" aria-label="Service lifecycle from inactive to activating to active to deactivating, with a failed branch"></div>
+          <noscript><p class="small muted">systemd moves a unit between states. A failed unit stays failed until you fix it and start it again. enable is separate from start.</p></noscript>
+          <figcaption>systemd moves a unit between states. A failed unit stays failed until you fix it and start it again. enable is separate from start.</figcaption>
+        </figure>
+
+        <h2 id="targets">Targets are boot stages</h2>
+        <p>A <strong>target</strong> groups units. <code>multi-user.target</code> is the normal server state: network, SSH, and services, with no graphical login. <code>graphical.target</code> adds a desktop.</p>
+        <div class="code-block">
+          <pre><code>systemctl get-default
+systemctl list-units --type=target --state=active
+systemctl list-dependencies multi-user.target | head</code></pre>
+        </div>
+        <p><code>WantedBy=multi-user.target</code> in the <code>[Install]</code> section means “when this machine reaches the normal server state, start me.” That is why <code>enable</code> creates a symlink under that target.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>systemctl status ssh --no-pager
+systemctl cat ssh | head -30
+systemctl show ssh -p MainPID -p ActiveState -p SubState
+systemctl list-units --type=service --state=running | head</code></pre>
+        </div>
+        <p><strong>Ask:</strong> is <code>ssh</code> enabled, active, or both? <code>systemctl is-enabled ssh</code> and <code>systemctl is-active ssh</code> answer separately.</p>
+        <p><strong>Notice:</strong> <code>MainPID</code> is the process ID of the service. You can inspect it with the Day 3 tools.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="start changes the current state. enable creates the boot link. Use enable --now to do both.">
+          <fieldset>
+            <legend>1. What is the difference between start and enable?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>They are the same</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>start changes now; enable changes boot</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>enable starts it now; start changes boot</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Only enable works on Ubuntu</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Package units live under /usr/lib. Local units and overrides belong in /etc/systemd/system so updates do not overwrite them.">
+          <fieldset>
+            <legend>2. Where should you put your own unit file?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>/usr/lib/systemd/system</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>/etc/systemd/system</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>/etc/init.d</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>/var/lib/systemd</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="After controls ordering only. It does not pull the unit in. Wants or Requires does that.">
+          <fieldset>
+            <legend>3. What does After=network-online.target do?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>Starts the network service</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>Orders startup after the network is online</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>Requires a public IP</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>Restarts the app when the network fails</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html"><code>systemd.unit</code></a> — unit file sections and keys.</p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"><code>systemd.service</code></a> — service keys such as <code>ExecStart</code> and <code>Restart</code>.</p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/software/"><code>Ubuntu Server: software</code></a> — managing services on Ubuntu.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../day-04.html">← Day 4 overview</a>
+          <a href="0011-write-a-service.html">Lesson 2: Write a service →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

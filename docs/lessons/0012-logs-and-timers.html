@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logs and timers — Linux for DevOps</title>
+  <meta name="description" content="Learn journalctl, rsyslog files, logrotate, and systemd timers for scheduled jobs.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-04.html">Day 4</a>
+          <span>/</span>
+          <span>Lesson 3</span>
+        </div>
+        <span class="eyebrow">Day 4 · Lesson 3</span>
+        <h1>Logs and timers</h1>
+        <p class="lead">Logs are the server’s memory. Learn to ask for the right unit and the right time window, and the failure usually explains itself.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>20 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>Where logs go on a modern Ubuntu server.</li>
+            <li>How to filter the journal by unit, time, and priority.</li>
+            <li>How to schedule a job with a systemd timer instead of cron.</li>
+          </ul>
+        </div>
+
+        <h2 id="journal">The journal is the first place to look</h2>
+        <p><strong>journald</strong> collects logs from the kernel, services, and the system. systemd services write standard output and standard error to the journal by default. You do not need to create a log file for a simple app.</p>
+        <div class="code-block">
+          <pre><code>journalctl -u lab-app -n 20 --no-pager
+journalctl -u lab-app -f
+journalctl -u lab-app --since "10 minutes ago"
+journalctl -p err -b
+journalctl --disk-usage</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Option</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>-u &lt;unit&gt;</code></td><td>Only this unit.</td></tr>
+              <tr><td><code>-f</code></td><td>Follow new lines, like <code>tail -f</code>.</td></tr>
+              <tr><td><code>--since</code></td><td>Start time. Accepts <code>10 minutes ago</code>.</td></tr>
+              <tr><td><code>-p err</code></td><td>Priority error and worse.</td></tr>
+              <tr><td><code>-b</code></td><td>Only this boot.</td></tr>
+              <tr><td><code>-k</code></td><td>Kernel messages only.</td></tr>
+              <tr><td><code>--no-pager</code></td><td>Print and return to the prompt.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Priorities run from <code>emerg</code> (0) to <code>debug</code> (7). <code>-p err</code> shows 0 through 3. It hides warnings and notices, so use it to cut noise, not as your only view.</p>
+        <p>On many cloud images the journal is in memory only and is lost on reboot. Make it persistent if you need logs after a crash:</p>
+        <div class="code-block">
+          <pre><code>sudo mkdir -p /var/log/journal
+sudo systemctl restart systemd-journald
+journalctl --disk-usage</code></pre>
+        </div>
+        <div class="callout">
+          <span class="callout-title">Set a size limit</span>
+          <p>Logs can fill a disk. Limit the journal in <code>/etc/systemd/journald.conf</code> with <code>SystemMaxUse=500M</code>. Then restart <code>systemd-journald</code>. Use <code>journalctl --vacuum-size=500M</code> to shrink existing logs.</p>
+        </div>
+
+        <h2 id="files">The old log files still exist</h2>
+        <p><code>rsyslog</code> may also write plain text files under <code>/var/log</code>. Many packages and admins still read them.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>File</th><th>Typical content</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/var/log/syslog</code></td><td>General system messages on Ubuntu.</td></tr>
+              <tr><td><code>/var/log/auth.log</code></td><td>SSH logins, sudo, and authentication.</td></tr>
+              <tr><td><code>/var/log/nginx/access.log</code></td><td>One line per HTTP request.</td></tr>
+              <tr><td><code>/var/log/nginx/error.log</code></td><td>Nginx and upstream errors.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>logrotate</strong> rotates these files so they do not grow forever. It renames the old file, compresses it, and deletes old copies. The rules live in <code>/etc/logrotate.conf</code> and <code>/etc/logrotate.d/</code>.</p>
+        <div class="code-block">
+          <pre><code>ls -l /var/log/nginx/
+sudo logrotate -d /etc/logrotate.conf | head</code></pre>
+        </div>
+        <p><code>-d</code> means debug: it prints what it would do and changes nothing. Use it before you trust a new rule.</p>
+
+        <h2 id="timers">Timers replace cron for services</h2>
+        <p>A <strong>timer</strong> is a unit that starts another unit on a schedule. It pairs a <code>.timer</code> file with a <code>.service</code> file that has the same base name.</p>
+        <div class="code-block">
+          <pre><code># /etc/systemd/system/lab-report.service
+[Unit]
+Description=Lab report
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lab-report.sh
+
+# /etc/systemd/system/lab-report.timer
+[Unit]
+Description=Run the lab report every minute
+
+[Timer]
+OnCalendar=minutely
+Persistent=true
+
+[Install]
+WantedBy=timers.target</code></pre>
+        </div>
+        <p><code>Type=oneshot</code> is for a task that runs and exits. <code>OnCalendar=minutely</code> is a readable schedule; <code>systemd-analyze calendar minutely</code> shows the next run times. <code>Persistent=true</code> runs a missed job after boot.</p>
+        <div class="code-block">
+          <pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now lab-report.timer
+systemctl list-timers --all
+journalctl -u lab-report -n 20 --no-pager</code></pre>
+        </div>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="log-pipeline" role="img" aria-label="Log pipeline from app output to journald, the journal, rsyslog, and log files"></div>
+          <noscript><p class="small muted">Apps write to stdout and stderr. journald collects them. rsyslog can also write plain files. journalctl reads the journal.</p></noscript>
+          <figcaption>Apps write to stdout and stderr. journald collects them. rsyslog can also write plain files. journalctl reads the journal.</figcaption>
+        </figure>
+
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="timer-cycle" role="img" aria-label="systemd timer starting a matching oneshot service on a schedule"></div>
+          <noscript><p class="small muted">A timer wakes systemd on schedule. systemd starts the matching service. A oneshot service runs and exits.</p></noscript>
+          <figcaption>A timer wakes systemd on schedule. systemd starts the matching service. A oneshot service runs and exits.</figcaption>
+        </figure>
+
+        <h2 id="read">Read a log line like an operator</h2>
+        <p>A journal line has a timestamp, a host, a unit or process, and a message. Read it in that order. Then read the lines before it. The first error is usually the cause; later errors are often results.</p>
+        <div class="code-block">
+          <pre><code>journalctl -u lab-app --since today --no-pager | head -30
+journalctl -u lab-app -p warning --no-pager | tail -20</code></pre>
+        </div>
+        <div class="callout callout-warn">
+          <span class="callout-title">Do not log secrets</span>
+          <p>Environment variables, full request bodies, and tokens can end up in the journal. Log an ID or a status, not a password. The journal is readable by the <code>systemd-journal</code> group and by root.</p>
+        </div>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>journalctl -u ssh -n 5 --no-pager
+journalctl -p err -b --no-pager | tail -10
+systemctl list-timers --all
+systemd-analyze calendar daily</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which timer will run next? Which error happened in this boot? Is the time in your local timezone or UTC?</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="journald captures stdout and stderr for systemd services. Read it with journalctl -u &lt;unit&gt;.">
+          <fieldset>
+            <legend>1. A service writes to stdout. Where does the output go by default?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>/var/log/messages</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>The systemd journal</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>A file named after the unit</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Nowhere</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="p filters by priority. err includes emerg, alert, crit, and err. -b limits the view to the current boot.">
+          <fieldset>
+            <legend>2. What does journalctl -p err -b show?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>All logs from the last boot</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>Errors and worse from this boot</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>Only kernel errors</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Logs from the last hour</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="app.timer starts app.service. The base name links them. The service holds ExecStart; the timer holds the schedule.">
+          <fieldset>
+            <legend>3. A timer and a service must share what?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>The same user</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>The same base name</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>The same port</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>The same directory</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"><code>journalctl</code></a> — filtering and output options.</p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html"><code>systemd.timer</code></a> — <code>OnCalendar</code> and persistent timers.</p>
+          <p><a href="https://man7.org/linux/man-pages/man8/logrotate.8.html"><code>logrotate</code></a> — rotation rules and debug mode.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0011-write-a-service.html">← Lesson 2: Write a service</a>
+          <a href="../labs/day-04-lab.html">Day 4 lab →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

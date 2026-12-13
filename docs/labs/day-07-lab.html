@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Final project: deploy, break, and fix — Linux for DevOps</title>
+  <meta name="description" content="The Linux for DevOps final project. Deploy Node.js with systemd and Nginx, then diagnose five deliberate failures.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-07.html">Day 7</a>
+          <span>/</span>
+          <span>Lab</span>
+        </div>
+        <span class="eyebrow">Day 7 · Lab</span>
+        <h1>Final project: deploy, break, and fix</h1>
+        <p class="lead">Deploy a real app behind Nginx. Then fix five failures across permissions, services, ports, proxying, and the firewall. Evidence first.</p>
+        <div class="meta-row">
+          <span>2.5–3.5 hours</span>
+          <span>Ubuntu server</span>
+          <span>Needs sudo and port 80</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">The final project</span>
+          <p>Deploy the shop app with a non-root user, systemd, and Nginx. Then fix five failures. Each failure targets a different layer. Collect evidence before you change anything.</p>
+        </div>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Before you start</span>
+          <p>Finish Lessons 1–3. Open inbound port <code>80</code> in the security group for your IP. Keep SSH limited to your IP. Keep one SSH session open while you test the firewall.</p>
+        </div>
+
+        <div class="toc">
+          <h2>Final project parts</h2>
+          <ol>
+            <li><a href="#deploy">Deploy the app</a></li>
+            <li><a href="#verify">Verify every layer</a></li>
+            <li><a href="#break-1">Break 1: file permissions</a></li>
+            <li><a href="#break-2">Break 2: bad service path</a></li>
+            <li><a href="#break-3">Break 3: port conflict</a></li>
+            <li><a href="#break-4">Break 4: wrong proxy port</a></li>
+            <li><a href="#break-5">Break 5: firewall blocks HTTP</a></li>
+            <li><a href="#done">Final checklist</a></li>
+            <li><a href="#cleanup">Cleanup</a></li>
+          </ol>
+        </div>
+
+        <h2 id="deploy">Deploy the app</h2>
+        <ol class="lab-steps">
+          <li>
+            <h3>Install the packages</h3>
+        <div class="code-block">
+          <pre><code>sudo apt update
+sudo apt install -y nodejs nginx curl
+node --version
+nginx -v</code></pre>
+        </div>
+            <p><strong>Predict:</strong> which Node major version will Ubuntu install? It is often 18 or 20 on a current image. Any supported version is fine for this lab.</p>
+          </li>
+
+          <li>
+            <h3>Create the app user and directory</h3>
+        <div class="code-block">
+          <pre><code>sudo useradd --system --home /srv/shop --shell /usr/sbin/nologin deploy
+sudo mkdir -p /srv/shop
+sudo chown deploy:deploy /srv/shop
+id deploy</code></pre>
+        </div>
+            <p><strong>Notice:</strong> <code>deploy</code> is a service account. It owns the app directory but cannot log in.</p>
+          </li>
+
+          <li>
+            <h3>Write the Node app</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /srv/shop/server.js > /dev/null <<'EOF'
+const http = require("http");
+
+const port = Number(process.env.PORT || 3000);
+const greeting = process.env.GREETING || "hello";
+
+const server = http.createServer((req, res) => {
+  if (req.url === "/health") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+  res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+  res.end(`${greeting} from ${process.env.HOSTNAME || "shop"} at ${new Date().toISOString()}\n`);
+});
+
+server.listen(port, "127.0.0.1", () => {
+  console.log(`listening on 127.0.0.1:${port}`);
+});
+EOF
+sudo chown deploy:deploy /srv/shop/server.js
+sudo chmod 644 /srv/shop/server.js
+ls -l /srv/shop/server.js</code></pre>
+        </div>
+            <p><strong>Notice:</strong> the app listens on loopback only. It reads <code>PORT</code> and <code>GREETING</code> from the environment.</p>
+          </li>
+
+          <li>
+            <h3>Create the environment file</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/shop.env > /dev/null <<'EOF'
+PORT=3000
+GREETING=hello-from-shop
+HOSTNAME=shop-01
+EOF
+sudo chown root:deploy /etc/shop.env
+sudo chmod 640 /etc/shop.env
+ls -l /etc/shop.env</code></pre>
+        </div>
+            <p><strong>Ask:</strong> who can read this file? Root and the <code>deploy</code> group. This is where a real secret would go.</p>
+          </li>
+
+          <li>
+            <h3>Create the service</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/systemd/system/shop.service > /dev/null <<'EOF'
+[Unit]
+Description=Shop app
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/srv/shop
+EnvironmentFile=/etc/shop.env
+ExecStart=/usr/bin/node /srv/shop/server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now shop
+systemctl status shop --no-pager</code></pre>
+        </div>
+            <p><strong>Predict:</strong> will it be active on the first try? If not, read the journal before you change the unit.</p>
+          </li>
+
+          <li>
+            <h3>Test the app directly</h3>
+        <div class="code-block">
+          <pre><code>curl -s http://127.0.0.1:3000/health
+curl -s http://127.0.0.1:3000/
+ss -tulpn | grep 3000</code></pre>
+        </div>
+            <p><strong>Notice:</strong> <code>/health</code> returns JSON, <code>/</code> returns the greeting, and the socket is on <code>127.0.0.1:3000</code>.</p>
+          </li>
+
+          <li>
+            <h3>Add the Nginx reverse proxy</h3>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/nginx/sites-available/shop > /dev/null <<'EOF'
+server {
+    listen 80;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+EOF
+
+sudo ln -sf /etc/nginx/sites-available/shop /etc/nginx/sites-enabled/shop
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t
+sudo systemctl reload nginx</code></pre>
+        </div>
+            <p><strong>Notice:</strong> <code>nginx -t</code> must print <code>syntax is ok</code> and <code>test is successful</code>. The symlink enables the site.</p>
+          </li>
+        </ol>
+
+        <h2 id="verify">Verify every layer</h2>
+        <div class="code-block">
+          <pre><code>curl -s http://127.0.0.1:3000/health
+curl -s -H "Host: localhost" http://127.0.0.1/health
+curl -s http://&lt;public-ip&gt;/health
+curl -s http://&lt;public-ip&gt;/
+systemctl is-active shop
+systemctl is-enabled shop</code></pre>
+        </div>
+        <div class="callout callout-ok">
+          <span class="callout-title">Save the working state</span>
+          <p>When the public URL works, run <code>sudo cp /srv/shop/server.js /tmp/shop-working.js</code> and <code>sudo cp /etc/nginx/sites-available/shop /tmp/shop-nginx-working</code>. You now have a rollback copy. In a real project, use git and a release directory.</p>
+        </div>
+
+        <h2 id="break-1">Break 1: file permissions</h2>
+        <p>Change the owner and mode so the service user cannot read the app. Then restart.</p>
+        <div class="code-block">
+          <pre><code>sudo chown root:root /srv/shop/server.js
+sudo chmod 600 /srv/shop/server.js
+sudo systemctl restart shop
+systemctl status shop --no-pager
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/</code></pre>
+        </div>
+        <p><strong>Collect evidence before you fix it:</strong></p>
+        <div class="code-block">
+          <pre><code>systemctl status shop --no-pager
+journalctl -u shop -n 30 --no-pager
+namei -l /srv/shop/server.js
+sudo -u deploy test -r /srv/shop/server.js; echo "readable? $?"</code></pre>
+        </div>
+        <details class="solution">
+          <summary>Show the diagnosis and fix</summary>
+          <div class="solution-body">
+            <p>The service fails because <code>deploy</code> cannot read a file owned by root with mode <code>600</code>. The journal shows <code>EACCES</code> or <code>permission denied</code>. <code>namei -l</code> shows the file mode; <code>sudo -u deploy test -r</code> proves it.</p>
+            <div class="code-block"><pre><code>sudo chown deploy:deploy /srv/shop/server.js
+sudo chmod 644 /srv/shop/server.js
+sudo systemctl restart shop
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/</code></pre></div>
+            <p>Do not fix this with <code>chmod 777</code>. The correct owner is <code>deploy</code>, and <code>644</code> is enough for a read-only app file.</p>
+          </div>
+        </details>
+
+        <h2 id="break-2">Break 2: bad service path</h2>
+        <p>Point <code>ExecStart</code> at a file that does not exist.</p>
+        <div class="code-block">
+          <pre><code>sudo sed -i 's#^ExecStart=.*#ExecStart=/usr/bin/node /srv/shop/missing.js#' /etc/systemd/system/shop.service
+sudo systemctl daemon-reload
+sudo systemctl restart shop
+systemctl status shop --no-pager</code></pre>
+        </div>
+        <p><strong>Collect evidence:</strong></p>
+        <div class="code-block">
+          <pre><code>journalctl -u shop -n 30 --no-pager
+systemctl cat shop | grep ExecStart
+ls -l /srv/shop</code></pre>
+        </div>
+        <details class="solution">
+          <summary>Show the diagnosis and fix</summary>
+          <div class="solution-body">
+            <p>The unit fails with <code>203/EXEC</code> or a Node “cannot find module” error. <code>systemctl cat</code> shows the bad path. The file does not exist in <code>/srv/shop</code>.</p>
+            <div class="code-block"><pre><code>sudo sed -i 's#^ExecStart=.*#ExecStart=/usr/bin/node /srv/shop/server.js#' /etc/systemd/system/shop.service
+sudo systemctl daemon-reload
+sudo systemctl restart shop
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/</code></pre></div>
+            <p>Always run <code>daemon-reload</code> after editing a unit. Then check <code>systemctl cat</code> to confirm what systemd loaded.</p>
+          </div>
+        </details>
+
+        <h2 id="break-3">Break 3: port conflict</h2>
+        <p>Start a second process on port 3000, then restart the shop service.</p>
+        <div class="code-block">
+          <pre><code>python3 -m http.server 3000 --bind 127.0.0.1 &
+CONFLICT=$!
+echo "conflict PID: $CONFLICT"
+sleep 1
+sudo systemctl restart shop
+systemctl status shop --no-pager</code></pre>
+        </div>
+        <p><strong>Collect evidence:</strong></p>
+        <div class="code-block">
+          <pre><code>journalctl -u shop -n 30 --no-pager
+ss -tulpn | grep 3000
+ps -o pid,user,comm -p "$CONFLICT"</code></pre>
+        </div>
+        <details class="solution">
+          <summary>Show the diagnosis and fix</summary>
+          <div class="solution-body">
+            <p>Node exits with <code>EADDRINUSE</code>. <code>ss -tulpn | grep 3000</code> shows the Python process holding the port. The fix is to stop the process that does not belong there, then start the service.</p>
+            <div class="code-block"><pre><code>kill "$CONFLICT"
+sleep 1
+sudo systemctl restart shop
+ss -tulpn | grep 3000
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/</code></pre></div>
+            <p>Find the owner before you kill. A port conflict is a process question, not a Node question.</p>
+          </div>
+        </details>
+
+        <h2 id="break-4">Break 4: wrong proxy port</h2>
+        <p>Change Nginx to forward to a port where nothing listens.</p>
+        <div class="code-block">
+          <pre><code>sudo sed -i 's#127.0.0.1:3000#127.0.0.1:3001#' /etc/nginx/sites-available/shop
+sudo nginx -t
+sudo systemctl reload nginx
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/
+curl -s http://127.0.0.1:3000/health</code></pre>
+        </div>
+        <p><strong>Collect evidence:</strong></p>
+        <div class="code-block">
+          <pre><code>sudo tail -20 /var/log/nginx/error.log
+ss -tulpn | grep -E '3000|3001'
+curl -s -o /dev/null -w 'app %{http_code}\n' http://127.0.0.1:3000/health</code></pre>
+        </div>
+        <details class="solution">
+          <summary>Show the diagnosis and fix</summary>
+          <div class="solution-body">
+            <p>The proxy returns <code>502</code>, but the app on 3000 is healthy. Nginx’s error log says <code>connect() failed</code> or <code>Connection refused</code> to 3001. The proxy is pointed at the wrong port.</p>
+            <div class="code-block"><pre><code>sudo sed -i 's#127.0.0.1:3001#127.0.0.1:3000#' /etc/nginx/sites-available/shop
+sudo nginx -t
+sudo systemctl reload nginx
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/</code></pre></div>
+            <p>This is why you test the app directly. A healthy app plus a 502 almost always means the proxy config or the upstream address.</p>
+          </div>
+        </details>
+
+        <h2 id="break-5">Break 5: firewall blocks HTTP</h2>
+        <div class="callout callout-danger">
+          <span class="callout-title">Keep your SSH session open</span>
+          <p>Allow OpenSSH before enabling <code>ufw</code>. Do not change the SSH port. If you are not on a remote server, this part still works. If you are, keep a second session ready.</p>
+        </div>
+        <div class="code-block">
+          <pre><code>sudo ufw allow OpenSSH
+sudo ufw enable
+sudo ufw deny 80/tcp
+sudo ufw status verbose</code></pre>
+        </div>
+        <p>Now test from your laptop, not from the server:</p>
+        <div class="code-block">
+          <pre><code>curl -v --max-time 5 http://&lt;public-ip&gt;/
+# expect a timeout, not a refusal</code></pre>
+        </div>
+        <p><strong>Collect evidence on the server:</strong></p>
+        <div class="code-block">
+          <pre><code>curl -s -o /dev/null -w 'local %{http_code}\n' http://127.0.0.1/
+sudo ufw status verbose
+ss -tulpn | grep ':80 '
+sudo tail -5 /var/log/nginx/access.log</code></pre>
+        </div>
+        <details class="solution">
+          <summary>Show the diagnosis and fix</summary>
+          <div class="solution-body">
+            <p>Local requests return <code>200</code>, so Nginx and the app are fine. The public request times out. <code>ufw status</code> shows a deny rule for 80/tcp. The cloud security group is a second possible layer: if it also blocks 80, fix that in the AWS console.</p>
+            <div class="code-block"><pre><code>sudo ufw delete deny 80/tcp
+sudo ufw allow 80/tcp
+sudo ufw status verbose
+curl -s -o /dev/null -w '%{http_code}\n' http://&lt;public-ip&gt;/</code></pre></div>
+            <p>Then disable ufw for the lab, or leave it enabled with only SSH and HTTP allowed. Never leave a deny rule for the port you need.</p>
+          </div>
+        </details>
+
+        <h2 id="done">Final checklist</h2>
+        <p>Restore a clean working state and verify the whole path:</p>
+        <div class="code-block">
+          <pre><code>sudo systemctl restart shop
+sudo nginx -t && sudo systemctl reload nginx
+curl -s http://127.0.0.1:3000/health
+curl -s -H "Host: localhost" http://127.0.0.1/health
+curl -s http://&lt;public-ip&gt;/health
+curl -s http://&lt;public-ip&gt;/
+systemctl is-active shop
+systemctl is-enabled shop
+ss -tulpn | grep -E ':80 |:3000 ' </code></pre>
+        </div>
+        <ul class="checklist">
+          <li>The app runs as <code>deploy</code>, not root.</li>
+          <li>The service is enabled and restarts after a crash.</li>
+          <li>Node listens on <code>127.0.0.1:3000</code>.</li>
+          <li>Nginx listens on port 80 and proxies to the app.</li>
+          <li><code>nginx -t</code> passes and the site is enabled.</li>
+          <li>The public URL returns the app response.</li>
+          <li>I diagnosed and fixed a permission failure with <code>namei</code> and <code>sudo -u</code>.</li>
+          <li>I diagnosed and fixed a bad <code>ExecStart</code>.</li>
+          <li>I found and removed a port conflict with <code>ss</code>.</li>
+          <li>I diagnosed a 502 with the Nginx error log.</li>
+          <li>I proved a firewall timeout with a local request and <code>ufw status</code>.</li>
+          <li>I have a rollback copy of the app and proxy config.</li>
+        </ul>
+        <h2 id="cleanup">Cleanup</h2>
+        <p>If you want to keep the deployment, stop here and take a screenshot. If you are finished with the lab server, remove the app and close the cloud ports:</p>
+        <div class="code-block">
+          <pre><code>sudo systemctl disable --now shop
+sudo rm -f /etc/systemd/system/shop.service
+sudo rm -f /etc/nginx/sites-enabled/shop
+sudo rm -f /etc/nginx/sites-available/shop
+sudo systemctl daemon-reload
+sudo systemctl reload nginx
+sudo rm -f /etc/shop.env
+sudo rm -rf /srv/shop
+sudo userdel deploy
+# disable ufw only if it was inactive before the lab
+sudo ufw status verbose
+systemctl --failed</code></pre>
+        </div>
+        <div class="callout callout-warn">
+          <span class="callout-title">Close the cloud edge too</span>
+          <p>Remove the HTTP rule from the security group. Stop or terminate the EC2 instance when the course is over. A lab server left running is a cost and a risk.</p>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Course complete</span>
+          <p>You can read the filesystem, manage users and permissions, inspect processes, run services, follow a connection, manage storage, and deploy a real app. That is the mission.</p>
+          <p><a class="btn btn-small" href="../handbook.html">Open the handbook</a> <a class="btn btn-small btn-secondary" href="../index.html">Back to the course</a></p>
+        </div>
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>Tell me which step was confusing in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove real names, secrets, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../lessons/0021-production-runbook.html">← Lesson 3</a>
+          <a href="../reference/troubleshooting.html">Troubleshooting reference →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A production runbook — Linux for DevOps</title>
+  <meta name="description" content="Learn what common status codes mean, which evidence to collect, a deployment checklist, and a short incident runbook.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-07.html">Day 7</a>
+          <span>/</span>
+          <span>Lesson 3</span>
+        </div>
+        <span class="eyebrow">Day 7 · Lesson 3</span>
+        <h1>A production runbook</h1>
+        <p class="lead">A runbook turns panic into a short list. Write down the command, the expected result, and the next step before the next outage.</p>
+        <div class="meta-row">
+          <span>20 min read</span>
+          <span>20 min practice</span>
+          <span>Intermediate</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>What the common status codes and errors actually mean.</li>
+            <li>Which evidence to collect for each failure.</li>
+            <li>A deployment and rollback checklist.</li>
+          </ul>
+        </div>
+
+        <h2 id="codes">Status codes are clues</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Code or error</th><th>Meaning</th><th>First place to look</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>404</code></td><td>The server works; the path does not exist.</td><td>Nginx location, app route</td></tr>
+              <tr><td><code>500</code></td><td>The app crashed while handling the request.</td><td>App journal</td></tr>
+              <tr><td><code>502</code></td><td>The proxy could not reach a valid upstream.</td><td>Upstream port, app process</td></tr>
+              <tr><td><code>503</code></td><td>The service is unavailable or overloaded.</td><td>Upstream health, limits</td></tr>
+              <tr><td><code>504</code></td><td>The upstream did not answer in time.</td><td>App latency, database, load</td></tr>
+              <tr><td>Connection refused</td><td>Nothing listens on that address and port.</td><td><code>ss -tulpn</code></td></tr>
+              <tr><td>Timeout</td><td>A firewall, route, or overloaded server dropped it.</td><td>Security group, <code>ufw</code>, load</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="runbook">A short runbook</h2>
+        <p>A <strong>runbook</strong> is a short list of checks and actions for a known failure. It is not a novel. Write the command, the expected result, and the next step.</p>
+
+        <h3>Site returns 502</h3>
+        <div class="code-block">
+          <pre><code>systemctl status shop --no-pager
+journalctl -u shop -n 50 --no-pager
+ss -tulpn | grep 3000
+sudo tail -20 /var/log/nginx/error.log</code></pre>
+        </div>
+        <p>If the app is down, fix the app. If it is up on a different port, fix <code>proxy_pass</code>. If it is up and reachable, read the app log for a crash during the request.</p>
+
+        <h3>Site times out</h3>
+        <div class="code-block">
+          <pre><code>curl -v --max-time 5 http://127.0.0.1/
+ss -tulpn | grep ':80 '
+sudo ufw status verbose
+uptime
+df -h</code></pre>
+        </div>
+        <p>Local curl first. Then the listen socket. Then the host firewall. Then the cloud security group. Then load and disk. A timeout is a path problem until proven otherwise.</p>
+
+        <h3>Service will not start</h3>
+        <div class="code-block">
+          <pre><code>systemctl status shop --no-pager
+journalctl -u shop -n 80 --no-pager
+systemctl cat shop
+namei -l /srv/shop/server.js
+sudo -u deploy node /srv/shop/server.js</code></pre>
+        </div>
+        <p>Read the first error. Check the unit systemd loaded, not the file you think you edited. Test the command as the service user. This finds most failed deployments.</p>
+
+        <h3>Disk full</h3>
+        <div class="code-block">
+          <pre><code>df -h
+df -i
+sudo du -h -d 1 /var | sort -h | tail
+sudo lsof +L1 | head
+sudo journalctl --vacuum-size=200M</code></pre>
+        </div>
+        <p>Remove or rotate the large file. If <code>df</code> and <code>du</code> disagree, find the deleted open file and restart its process. Do not delete random files under <code>/var/lib</code>.</p>
+
+        <h3>High load</h3>
+        <div class="code-block">
+          <pre><code>uptime
+nproc
+top -b -n1 | head -12
+ps aux --sort=-%cpu | head -6
+ps aux --sort=-%mem | head -6
+journalctl -k | grep -i oom</code></pre>
+        </div>
+        <p>Find the process that changed. Check whether it is CPU, memory, or I/O. Add capacity only after you know which resource is short.</p>
+
+        <h2 id="deploy">Deployment checklist</h2>
+        <ul class="checklist">
+          <li>The app runs as a dedicated user, not root.</li>
+          <li>The service is enabled and starts after reboot.</li>
+          <li>The app listens on loopback; Nginx is the public door.</li>
+          <li><code>nginx -t</code> passes, and the config is reloaded.</li>
+          <li>Only ports 22, 80, and 443 are open, and 22 is limited.</li>
+          <li>The health endpoint returns 200 through the proxy.</li>
+          <li>Logs are readable with <code>journalctl -u</code> and Nginx error log.</li>
+          <li>A backup or snapshot exists before the next change.</li>
+          <li>You know the previous working version and how to restore it.</li>
+        </ul>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Rollback is part of deploy</span>
+          <p>Before a change, note the working commit, image tag, or file copy. If the change fails, restore that exact version. A deploy without a rollback path is a guess.</p>
+        </div>
+
+        <h2 id="monitor">Monitoring for one server</h2>
+        <p>You do not need a large stack on day one. You need four signals:</p>
+        <ol>
+          <li><strong>Uptime:</strong> an external check on <code>/health</code> every minute.</li>
+          <li><strong>Disk:</strong> alert above 80 percent.</li>
+          <li><strong>Service:</strong> alert when <code>systemctl is-active shop</code> is not <code>active</code>.</li>
+          <li><strong>Errors:</strong> a daily look at <code>journalctl -p err -b</code> and the Nginx error log.</li>
+        </ol>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>systemctl --failed
+curl -s -o /dev/null -w 'local %{http_code}\n' http://127.0.0.1/health
+curl -s -o /dev/null -w 'public %{http_code}\n' http://&lt;public-ip&gt;/health
+journalctl -u shop -p warning -n 20 --no-pager</code></pre>
+        </div>
+        <p><strong>Ask:</strong> do the local and public checks agree? If not, which layer is between them? Which warning appeared most recently?</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="504 is a gateway timeout. Nginx reached the upstream but did not get a response in time. Look at app latency, the database, and load.">
+          <fieldset>
+            <legend>1. A 504 means what?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>The app returned a 404</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>The proxy waited too long for the upstream</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>DNS failed</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>The certificate is invalid</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="A rollback needs a known working version: a commit, image tag, or file copy. Write it down before the change.">
+          <fieldset>
+            <legend>2. What should you record before a deploy?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>Only the new version</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>The working version and how to restore it</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>The server password</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Nothing</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="systemctl cat prints the unit and its drop-ins. It shows what systemd loaded, not what you think is on disk.">
+          <fieldset>
+            <legend>3. Which command shows the unit file systemd actually uses?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>cat /etc/nginx/nginx.conf</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>systemctl cat &lt;unit&gt;</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>journalctl -u &lt;unit&gt;</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>ps aux</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html"><code>Nginx proxy module</code></a> — upstream errors and timeouts.</p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"><code>systemctl</code></a> — state, status, and failed units.</p>
+          <p><a href="https://sre.google/workbook/incident-response/"><code>Google SRE: incident response</code></a> — a deeper incident method.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0020-deploy-node-with-nginx.html">← Lesson 2: Deploy Node.js</a>
+          <a href="../labs/day-07-lab.html">Final lab →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

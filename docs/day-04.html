@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 4: systemd, services, and logging — Linux for DevOps</title>
+  <meta name="description" content="Day 4 of Linux for DevOps: systemd units, running an app as a service, journalctl logs, restart policies, and timers.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Day 4</span>
+        </div>
+        <span class="eyebrow">Day 4 of 7</span>
+        <h1>systemd, services, and logging</h1>
+        <p class="lead">Stop starting apps by hand. Run them as services that start at boot, restart after a crash, and write logs you can read.</p>
+        <div class="meta-row">
+          <span>3 lessons</span>
+          <span>1 lab</span>
+          <span>3–4 hours</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">By the end of Day 4</span>
+          <ul style="margin-bottom: 0;">
+            <li>You can explain what a systemd unit is and where it lives.</li>
+            <li>You can run a small program as a service, as a normal user.</li>
+            <li>You can read the journal and find the line that explains a failure.</li>
+            <li>You can add a restart rule and a timer.</li>
+          </ul>
+        </div>
+
+        <h2 id="lessons">Day 4 lessons</h2>
+        <div class="grid grid-2">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 1</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>systemd units and services</h3>
+            <p>PID 1, unit types, the three sections of a unit file, targets, and the service lifecycle.</p>
+            <a class="card-link" href="lessons/0010-systemd-units.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 2</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Write your first service</h3>
+            <p>A dedicated user, a working directory, an environment file, a unit, and a safe restart policy.</p>
+            <a class="card-link" href="lessons/0011-write-a-service.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 3</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Logs and timers</h3>
+            <p><code>journalctl</code>, rsyslog files, logrotate, and systemd timers that replace cron.</p>
+            <a class="card-link" href="lessons/0012-logs-and-timers.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card card-accent">
+            <div class="day-card-top">
+              <span class="day-num">LAB</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Day 4 lab: run a real service</h3>
+            <p>Install a tiny service, break its unit file, read the journal, fix it, add a restart, and schedule a timer.</p>
+            <a class="card-link" href="labs/day-04-lab.html">Open the lab →</a>
+          </article>
+        </div>
+
+        <h2 id="order">How to work through Day 4</h2>
+        <ol>
+          <li><strong>Read Lesson 1</strong>, then inspect <code>ssh.service</code> with <code>systemctl cat</code>.</li>
+          <li><strong>Read Lesson 2</strong>, then build the small service in the lab.</li>
+          <li><strong>Read Lesson 3</strong>, then follow its log with <code>journalctl -u</code>.</li>
+          <li><strong>Break the service on purpose</strong> and find the failed line in the journal.</li>
+          <li><strong>Take the quiz</strong> in each lesson from memory.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Always run daemon-reload after editing a unit</span>
+          <p>systemd reads unit files into memory. After you change one, run <code>sudo systemctl daemon-reload</code>. Then restart the service. Without this, systemd may keep using the old file.</p>
+        </div>
+
+        <div class="callout callout-danger">
+          <span class="callout-title">Do not edit package units</span>
+          <p>Do not edit files in <code>/usr/lib/systemd/system</code>. An update can overwrite them. Put your changes in <code>/etc/systemd/system</code>. Use <code>systemctl edit</code> for a drop-in file.</p>
+        </div>
+
+        <h2 id="reference">Day 4 references</h2>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Services</h3>
+            <p>Unit sections, <code>systemctl</code>, <code>journalctl</code>, timers, and a failed-service checklist.</p>
+            <a class="card-link" href="reference/services.html">Open reference →</a>
+          </div>
+          <div class="card">
+            <h3>Glossary</h3>
+            <p>Short definitions for unit, target, journal, drop-in, and timer.</p>
+            <a class="card-link" href="reference/glossary.html">Open glossary →</a>
+          </div>
+          <div class="card">
+            <h3>Handbook</h3>
+            <p>The compact version of Day 4 for quick review.</p>
+            <a class="card-link" href="handbook.html">Open handbook →</a>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Need Day 3 first?</span>
+          <p>Day 4 assumes you can read a PID and a process state. If a service shows <code>active (running)</code> but does nothing, Day 3 tells you how to inspect the process.</p>
+          <p><a class="btn btn-small btn-secondary" href="day-03.html">Review Day 3</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="day-03.html">← Day 3</a>
+          <a href="lessons/0010-systemd-units.html">Start Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

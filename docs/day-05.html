@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 5: Linux networking and SSH — Linux for DevOps</title>
+  <meta name="description" content="Day 5 of Linux for DevOps: IP addresses, routes, DNS, ports, sockets, firewalls, SSH keys, and tunnels.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Day 5</span>
+        </div>
+        <span class="eyebrow">Day 5 of 7</span>
+        <h1>Networking and SSH</h1>
+        <p class="lead">Follow one request from a name to an IP, a route, a port, and a process. Then log in safely and open a tunnel.</p>
+        <div class="meta-row">
+          <span>3 lessons</span>
+          <span>1 lab</span>
+          <span>3–4 hours</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">By the end of Day 5</span>
+          <ul style="margin-bottom: 0;">
+            <li>You can read an interface, an address, and a route.</li>
+            <li>You can explain how a name becomes an IP, and an IP becomes a connection.</li>
+            <li>You can find which process listens on a port.</li>
+            <li>You can log in with an SSH key and open a local tunnel.</li>
+          </ul>
+        </div>
+
+        <h2 id="lessons">Day 5 lessons</h2>
+        <div class="grid grid-2">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 1</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>IP, routes, and DNS</h3>
+            <p>Interfaces, CIDR, private addresses, the default gateway, and how a name becomes an address.</p>
+            <a class="card-link" href="lessons/0013-ip-routes-and-dns.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 2</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Ports, sockets, and firewalls</h3>
+            <p><code>ss</code>, <code>curl</code>, listen addresses, security groups, and <code>ufw</code>.</p>
+            <a class="card-link" href="lessons/0014-ports-and-firewalls.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 3</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>SSH keys and tunnels</h3>
+            <p>Host keys, key pairs, <code>~/.ssh/config</code>, local and remote tunnels, and safe hardening.</p>
+            <a class="card-link" href="lessons/0015-ssh-keys-and-tunnels.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card card-accent">
+            <div class="day-card-top">
+              <span class="day-num">LAB</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Day 5 lab: trace a connection</h3>
+            <p>Map the network, start a local server, find its socket, use a key to log in, open a tunnel, and test one firewall rule.</p>
+            <a class="card-link" href="labs/day-05-lab.html">Open the lab →</a>
+          </article>
+        </div>
+
+        <h2 id="order">How to work through Day 5</h2>
+        <ol>
+          <li><strong>Read Lesson 1</strong>, then run <code>ip addr</code>, <code>ip route</code>, and <code>getent hosts</code>.</li>
+          <li><strong>Read Lesson 2</strong>, then start a local HTTP server and find it with <code>ss</code>.</li>
+          <li><strong>Read Lesson 3</strong>, then create a lab key and log in to <code>localhost</code>.</li>
+          <li><strong>Do the lab.</strong> Keep your current SSH session open while you touch the firewall.</li>
+          <li><strong>Take the quiz</strong> in each lesson from memory.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Keep one SSH session open</span>
+          <p>When you change SSH or firewall settings, keep your working session open. Open a second session to test. If the test fails, you can still fix the server from the first session.</p>
+        </div>
+
+        <div class="callout callout-danger">
+          <span class="callout-title">Never expose a lab port to the world</span>
+          <p>Use port <code>8080</code> for the lab server and allow only your own IP. Do not open a database port, a debug port, or SSH to <code>0.0.0.0/0</code>.</p>
+        </div>
+
+        <h2 id="reference">Day 5 references</h2>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Networking</h3>
+            <p>Addresses, routes, DNS, sockets, <code>curl</code>, firewalls, SSH, and a connection checklist.</p>
+            <a class="card-link" href="reference/networking.html">Open reference →</a>
+          </div>
+          <div class="card">
+            <h3>Glossary</h3>
+            <p>Short definitions for IP, CIDR, gateway, socket, port, and tunnel.</p>
+            <a class="card-link" href="reference/glossary.html">Open glossary →</a>
+          </div>
+          <div class="card">
+            <h3>Handbook</h3>
+            <p>The compact version of Day 5 for quick review.</p>
+            <a class="card-link" href="handbook.html">Open handbook →</a>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Need Day 4 first?</span>
+          <p>Day 5 uses ports to connect to services. If <code>systemctl status</code> still feels unclear, review Day 4 before the lab.</p>
+          <p><a class="btn btn-small btn-secondary" href="day-04.html">Review Day 4</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="day-04.html">← Day 4</a>
+          <a href="lessons/0013-ip-routes-and-dns.html">Start Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

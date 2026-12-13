@@ -189,6 +189,198 @@ const diagrams = {
 
   grp --> setgid --> umask --> acl --> sudo
 
+  ${classDefs(p)}`,
+
+  "process-tree": (p) => `flowchart TB
+  systemd["systemd<br/>PID 1"]:::config
+  sshd["sshd<br/>remote access"]:::neutral
+  bash["bash<br/>your shell"]:::people
+  app["node app<br/>PID 4242"]:::data
+  worker["worker child"]:::data
+  zombie["defunct zombie"]:::logs
+
+  systemd --> sshd --> bash --> app --> worker
+  app -. exited, parent has not reaped .-> zombie
+
+  ${classDefs(p)}`,
+
+  "signal-path": (p) => `flowchart LR
+  term["SIGTERM 15<br/>please stop"]:::config
+  handler["app signal handler<br/>close files, finish writes"]:::data
+  exit["clean exit"]:::data
+  kill["SIGKILL 9<br/>forced stop"]:::people
+  kernel["kernel removes process"]:::kernel
+
+  term --> handler --> exit
+  kill --> kernel
+
+  ${classDefs(p)}`,
+
+  "memory-layers": (p) => `flowchart TB
+  app["app process<br/>heap and stack"]:::people
+  rss["RSS<br/>resident memory"]:::data
+  cache["page cache<br/>file data"]:::config
+  ram["RAM"]:::neutral
+  swap["swap on disk<br/>slow memory"]:::logs
+  oom["OOM killer<br/>picks a process"]:::kernel
+
+  app --> rss --> ram
+  cache --> ram
+  ram --> swap
+  ram -. full .-> oom
+
+  ${classDefs(p)}`,
+
+  "service-lifecycle": (p) => `flowchart LR
+  inactive["inactive"]:::neutral
+  activating["activating"]:::config
+  active["active (running)"]:::data
+  deactivating["deactivating"]:::logs
+  failed["failed"]:::people
+
+  inactive --> activating --> active --> deactivating --> inactive
+  activating --> failed
+  failed --> activating
+
+  ${classDefs(p)}`,
+
+  "systemd-model": (p) => `flowchart LR
+  unit["app.service<br/>unit file"]:::config
+  systemd["systemd<br/>PID 1"]:::kernel
+  proc["node process<br/>User=deploy"]:::data
+  journald["journald"]:::logs
+  journalctl["journalctl -u app"]:::neutral
+
+  unit --> systemd --> proc
+  proc --> journald --> journalctl
+
+  ${classDefs(p)}`,
+
+  "log-pipeline": (p) => `flowchart LR
+  app["app stdout and stderr"]:::people
+  journald["journald"]:::config
+  journal["/var/log/journal<br/>binary journal"]:::logs
+  journalctl["journalctl"]:::neutral
+  rsyslog["rsyslog"]:::data
+  files["/var/log/syslog<br/>/var/log/auth.log"]:::logs
+
+  app --> journald --> journal --> journalctl
+  journald --> rsyslog --> files
+
+  ${classDefs(p)}`,
+
+  "timer-cycle": (p) => `flowchart LR
+  timer["app-backup.timer<br/>OnCalendar=daily"]:::config
+  systemd["systemd"]:::kernel
+  service["app-backup.service<br/>Type=oneshot"]:::data
+  run["run the task"]:::people
+  done["exit"]:::neutral
+
+  timer --> systemd --> service --> run --> done
+
+  ${classDefs(p)}`,
+
+  "network-path": (p) => `flowchart LR
+  browser["browser<br/>shop.example.com"]:::people
+  dns["DNS<br/>name to IP"]:::config
+  route["route<br/>default gateway"]:::neutral
+  nic["server interface<br/>private IP"]:::data
+  sg["security group<br/>port 80"]:::kernel
+  nginx["Nginx :80"]:::logs
+  node["Node 127.0.0.1:3000"]:::data
+
+  browser --> dns --> route --> nic --> sg --> nginx --> node
+
+  ${classDefs(p)}`,
+
+  "tcp-states": (p) => `flowchart LR
+  listen["LISTEN<br/>waiting for clients"]:::config
+  established["ESTABLISHED<br/>data flows"]:::data
+  close["TIME_WAIT<br/>port held briefly"]:::logs
+  closed["closed"]:::neutral
+
+  listen --> established --> close --> closed
+
+  ${classDefs(p)}`,
+
+  "ssh-tunnel": (p) => `flowchart LR
+  local["laptop<br/>127.0.0.1:8080"]:::people
+  ssh["SSH connection<br/>encrypted"]:::config
+  server["server sshd :22"]:::neutral
+  app["app<br/>127.0.0.1:3000"]:::data
+
+  local --> ssh --> server --> app
+
+  ${classDefs(p)}`,
+
+  "storage-stack": (p) => `flowchart TB
+  disk["/dev/nvme0n1<br/>block device"]:::neutral
+  part["partition<br/>nvme0n1p1"]:::config
+  fs["ext4 filesystem"]:::data
+  mnt["/mnt/data<br/>mount point"]:::logs
+  path["/mnt/data/app.log"]:::people
+
+  disk --> part --> fs --> mnt --> path
+
+  ${classDefs(p)}`,
+
+  "package-flow": (p) => `flowchart LR
+  repo["Ubuntu repository"]:::config
+  update["apt update<br/>package lists"]:::neutral
+  install["apt install nginx"]:::logs
+  dpkg["dpkg<br/>local database"]:::kernel
+  files["/usr/sbin/nginx<br/>/etc/nginx"]:::data
+
+  repo --> update --> install --> dpkg --> files
+
+  ${classDefs(p)}`,
+
+  "security-layers": (p) => `flowchart TB
+  edge["network edge<br/>security group"]:::config
+  ssh["SSH<br/>keys only, no root"]:::people
+  updates["updates<br/>security patches"]:::data
+  app["app user<br/>least privilege"]:::logs
+  logs["logs and review<br/>failed logins"]:::kernel
+
+  edge --> ssh --> updates --> app --> logs
+
+  ${classDefs(p)}`,
+
+  "troubleshoot-layers": (p) => `flowchart LR
+  dns["1 DNS<br/>name to IP"]:::config
+  tcp["2 TCP<br/>port reachable"]:::neutral
+  tls["3 TLS<br/>certificate"]:::data
+  http["4 HTTP<br/>status code"]:::logs
+  app["5 app<br/>process and log"]:::people
+  res["6 resource<br/>CPU, disk, memory"]:::kernel
+
+  dns --> tcp --> tls --> http --> app --> res
+
+  ${classDefs(p)}`,
+
+  "evidence-loop": (p) => `flowchart LR
+  symptom["symptom"]:::people
+  evidence["collect evidence"]:::config
+  hypothesis["one hypothesis"]:::neutral
+  test["small test"]:::data
+  fix["fix one thing"]:::logs
+  verify["verify and record"]:::kernel
+
+  symptom --> evidence --> hypothesis --> test --> fix --> verify --> symptom
+
+  ${classDefs(p)}`,
+
+  "deploy-stack": (p) => `flowchart TB
+  user["browser"]:::people
+  nginx["Nginx :80<br/>public door"]:::config
+  node["Node :3000<br/>127.0.0.1"]:::data
+  systemd["systemd<br/>restart on failure"]:::kernel
+  fs["/srv/shop<br/>deploy user"]:::logs
+
+  user --> nginx --> node
+  systemd -. supervises .-> node
+  fs --- node
+
   ${classDefs(p)}`
 };
 

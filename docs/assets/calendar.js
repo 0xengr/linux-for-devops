@@ -15,7 +15,15 @@
   var status = document.querySelector("#form-status");
   var timezoneNode = document.querySelector("#timezone");
   var home = "https://0xengr.github.io/linux-for-devops/";
-  var dayUrls = [home + "day-01.html", home + "day-02.html"];
+  var dayUrls = [
+    home + "day-01.html",
+    home + "day-02.html",
+    home + "day-03.html",
+    home + "day-04.html",
+    home + "day-05.html",
+    home + "day-06.html",
+    home + "day-07.html"
+  ];
 
   var timezone = "your device timezone";
   try {

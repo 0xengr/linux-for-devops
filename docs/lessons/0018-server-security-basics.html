@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server security basics — Linux for DevOps</title>
+  <meta name="description" content="Learn the main security layers for one Ubuntu server: patches, SSH, firewalls, least privilege, secrets, and login review.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-06.html">Day 6</a>
+          <span>/</span>
+          <span>Lesson 3</span>
+        </div>
+        <span class="eyebrow">Day 6 · Lesson 3</span>
+        <h1>Server security basics</h1>
+        <p class="lead">Security is a set of small, checkable facts: which ports listen, which users can log in, which files are writable, and what changed.</p>
+        <div class="meta-row">
+          <span>18 min read</span>
+          <span>20 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>The five security controls that matter most on one server.</li>
+            <li>How to check for weak SSH, open ports, and bad file permissions.</li>
+            <li>Where to look after a suspected login attempt.</li>
+          </ul>
+        </div>
+
+        <h2 id="layers">Security is layers, not one switch</h2>
+        <p>No single tool makes a server secure. You reduce risk in layers. If one layer fails, the next one still helps.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Layer</th><th>Control</th><th>First check</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Network edge</td><td>Security group, only needed ports</td><td>AWS console or <code>ufw status</code></td></tr>
+              <tr><td>Remote access</td><td>SSH keys, no root login</td><td><code>sshd -T</code></td></tr>
+              <tr><td>Accounts</td><td>Least privilege, no shared users</td><td><code>id</code>, <code>sudo -l</code></td></tr>
+              <tr><td>Software</td><td>Security updates</td><td><code>apt list --upgradable</code></td></tr>
+              <tr><td>Data</td><td>File modes, secrets outside git</td><td><code>ls -l</code>, <code>git status</code></td></tr>
+              <tr><td>Visibility</td><td>Logs and failed login review</td><td><code>journalctl</code>, <code>lastb</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="security-layers" role="img" aria-label="Security layers from network edge to SSH, updates, app user, and logs"></div>
+          <noscript><p class="small muted">Each layer reduces risk. A public port, a weak SSH config, and a root app are separate problems, not one problem.</p></noscript>
+          <figcaption>Each layer reduces risk. A public port, a weak SSH config, and a root app are separate problems, not one problem.</figcaption>
+        </figure>
+
+        <h2 id="patch">Patch the software</h2>
+        <div class="code-block">
+          <pre><code>sudo apt update
+apt list --upgradable
+sudo apt upgrade
+sudo reboot   # only when the kernel or a core library needs it</code></pre>
+        </div>
+        <p>Read the upgrade list before you approve it. A production server should have a maintenance window and a rollback plan. A lab server can upgrade freely.</p>
+
+        <h2 id="ssh">Check SSH, do not guess</h2>
+        <div class="code-block">
+          <pre><code>sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentication|allowusers|port) '
+sudo ss -tulpn
+sudo ufw status verbose</code></pre>
+        </div>
+        <p><code>sshd -T</code> prints the effective configuration after includes. That is better than reading one file and assuming it won.</p>
+        <p>A hardened server normally has: key login only, no root login, SSH limited to your IP, and no database or debug port open to the world.</p>
+
+        <h2 id="secrets">Secrets and file modes</h2>
+        <div class="code-block">
+          <pre><code>ls -l /etc/lab-app.env
+git status --short
+grep -R "password\|secret\|token" --include='*.env' . 2>/dev/null | head</code></pre>
+        </div>
+        <p>An environment file with a token should be <code>640</code>, owned by root and the service group. A private SSH key should be <code>600</code>. A file readable by everyone is readable by every process on the server.</p>
+        <div class="callout callout-danger">
+          <span class="callout-title">Never commit a secret</span>
+          <p>If a key or token reaches git, removing it in a later commit is not enough. The history still has it. Rotate the secret first, then clean history if needed.</p>
+        </div>
+
+        <h2 id="logins">Look for failed logins</h2>
+        <div class="code-block">
+          <pre><code>last -n 10
+sudo lastb -n 10
+sudo journalctl -u ssh --since today | grep -i -E 'failed|invalid' | tail -20
+sudo journalctl -u ssh --since today | grep -i accepted | tail -10</code></pre>
+        </div>
+        <p><code>last</code> shows successful logins. <code>lastb</code> shows failed ones and needs root. A few failures are normal noise from the internet. A large, repeated pattern from one address is a signal.</p>
+        <p><strong>fail2ban</strong> reads logs and adds temporary firewall blocks for repeated failures. It is useful, but it is not a substitute for key-only SSH and a restricted security group.</p>
+
+        <h2 id="audit">A five-minute audit</h2>
+        <ol>
+          <li><code>ss -tulpn</code> — which ports listen, and on which address?</li>
+          <li><code>sudo sshd -T</code> — is password login or root login still allowed?</li>
+          <li><code>sudo ufw status verbose</code> — is the host firewall on and narrow?</li>
+          <li><code>df -h</code> and <code>df -i</code> — will the server survive the week?</li>
+          <li><code>sudo lastb</code> and the SSH journal — who is trying to get in?</li>
+          <li><code>sudo find /etc /srv /var/www -xdev -type f -perm -0002</code> — any world-writable files?</li>
+        </ol>
+        <div class="code-block">
+          <pre><code>sudo find /etc /srv /var/www -xdev -type f -perm -0002 2>/dev/null | head
+sudo find / -xdev -type f -perm -4000 2>/dev/null | head</code></pre>
+        </div>
+        <p>World-writable files let any user change them. Setuid files run with the owner’s power. Most setuid files are legitimate system programs. A new one in <code>/tmp</code> or <code>/home</code> deserves attention.</p>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>ss -tulpn
+sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication) '
+sudo ufw status verbose
+sudo lastb -n 5
+sudo find /etc /srv -xdev -type f -perm -0002 2>/dev/null | head</code></pre>
+        </div>
+        <p><strong>Ask:</strong> is SSH open to the world? Is password login enabled? Did anyone fail to log in today? Are there world-writable files in <code>/etc</code>?</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="With password login off, an attacker needs a private key. Keys are much harder to guess than passwords.">
+          <fieldset>
+            <legend>1. Which SSH setting removes password guessing?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>PermitRootLogin yes</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>PasswordAuthentication no</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>X11Forwarding yes</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Port 22</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="History keeps every version. Anyone with the repo can check out the old commit. Rotate the secret, then clean history if necessary.">
+          <fieldset>
+            <legend>2. Why is a secret in git history still a problem after deletion?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>Git compresses it</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>The old commit still contains it</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>Git sends it to GitHub twice</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>It is cached in DNS</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="0.0.0.0 means every interface. If the security group or host firewall allows 5432, the database is exposed. Bind to 127.0.0.1 or a private address instead.">
+          <fieldset>
+            <legend>3. A service listens on 0.0.0.0:5432. What is the risk?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>None, the port is private</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>It accepts connections on every interface, so firewall rules decide exposure</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>It only works on localhost</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>It cannot use TCP</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/security/"><code>Ubuntu Server: security</code></a> — hardening and access control.</p>
+          <p><a href="https://man7.org/linux/man-pages/man5/sshd_config.5.html"><code>man 5 sshd_config</code></a> — SSH server settings.</p>
+          <p><a href="https://www.cisecurity.org/benchmark/ubuntu_linux"><code>CIS Ubuntu benchmark</code></a> — a deeper checklist, when you need one.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0017-packages-and-bash.html">← Lesson 2: Packages and Bash</a>
+          <a href="../labs/day-06-lab.html">Day 6 lab →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

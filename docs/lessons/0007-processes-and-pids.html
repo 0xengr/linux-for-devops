@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Processes and PIDs — Linux for DevOps</title>
+  <meta name="description" content="Learn what a process is, how to read ps output, what process states mean, and how to inspect a live process in /proc.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-03.html">Day 3</a>
+          <span>/</span>
+          <span>Lesson 1</span>
+        </div>
+        <span class="eyebrow">Day 3 · Lesson 1</span>
+        <h1>Processes and PIDs</h1>
+        <p class="lead">A server is a set of running programs. Learn to read one process line and you can answer the first question of every incident: what is running, and who started it?</p>
+        <div class="meta-row">
+          <span>15 min read</span>
+          <span>15 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>Why a program is not the same thing as a process.</li>
+            <li>How to read PID, PPID, user, state, CPU, and memory in one line.</li>
+            <li>How to inspect a live process through <code>/proc</code>.</li>
+          </ul>
+        </div>
+
+        <h2 id="program">A program is a file, a process is a running copy</h2>
+        <p>A <strong>program</strong> is a file on disk, such as <code>/usr/bin/nginx</code>. A <strong>process</strong> is one running copy of that program. The same program can run many times.</p>
+        <p>Each process gets a <strong>PID</strong> (process ID). It also has a <strong>PPID</strong> (parent process ID), the process that started it. The kernel tracks both numbers.</p>
+        <p><strong>PID 1</strong> is special. On Ubuntu it is <code>systemd</code>. It starts the rest of the system and adopts orphan processes.</p>
+
+        <h2 id="ps">Read the process table</h2>
+        <p><code>ps</code> prints a snapshot of processes. It does not update. That is useful when you want evidence that does not move.</p>
+        <div class="code-block">
+          <pre><code>ps
+ps -ef | head
+ps -o pid,ppid,stat,user,pcpu,pmem,comm -p $$</code></pre>
+        </div>
+        <p><code>$$</code> is the PID of your current shell. The last command shows one process with named columns. Learn these columns once and every <code>ps</code> output becomes easier.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Column</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>PID</code></td><td>The process ID.</td></tr>
+              <tr><td><code>PPID</code></td><td>The process that started it.</td></tr>
+              <tr><td><code>STAT</code></td><td>The state. One letter, sometimes with a modifier.</td></tr>
+              <tr><td><code>USER</code></td><td>The user account that owns the process.</td></tr>
+              <tr><td><code>%CPU</code></td><td>CPU used recently. It can pass 100 on many cores.</td></tr>
+              <tr><td><code>%MEM</code></td><td>Share of physical memory used.</td></tr>
+              <tr><td><code>COMM</code></td><td>The command name, cut short.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="states">States are evidence</h2>
+        <p>The state letter tells you what the process is doing right now. This is often more useful than CPU percentage.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>State</th><th>Name</th><th>What it means</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>R</code></td><td>Running</td><td>Using a CPU, or waiting in the run queue.</td></tr>
+              <tr><td><code>S</code></td><td>Sleeping</td><td>Waiting for an event, such as input or a timer. Normal.</td></tr>
+              <tr><td><code>D</code></td><td>Uninterruptible sleep</td><td>Waiting for disk or network I/O. It cannot be killed until the I/O ends.</td></tr>
+              <tr><td><code>T</code></td><td>Stopped</td><td>Paused by a signal, often <code>Ctrl-Z</code>.</td></tr>
+              <tr><td><code>Z</code></td><td>Zombie</td><td>Finished, but the parent has not collected its exit status.</td></tr>
+              <tr><td><code>I</code></td><td>Idle</td><td>A kernel thread with no work. You will see these in <code>ps -ef</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A <strong>zombie</strong> is not dangerous by itself. It uses almost no memory. It is a sign that a parent program is not cleaning up its children. You cannot kill a zombie. You fix the parent, or restart the service that owns it.</p>
+
+        <h2 id="proc">The live view inside /proc</h2>
+        <p><code>/proc</code> is a virtual filesystem. It looks like files, but the kernel builds them in memory. Every process has a directory named by its PID.</p>
+        <div class="code-block">
+          <pre><code>cat /proc/$$/status | head -12
+readlink /proc/$$/cwd
+ls -l /proc/$$/fd
+cat /proc/$$/cmdline | tr '\0' ' '; echo</code></pre>
+        </div>
+        <p>These files answer different questions:</p>
+        <ul>
+          <li><code>status</code>: name, state, memory, UID, GID, and thread count.</li>
+          <li><code>cwd</code>: the working directory of the process. A symlink.</li>
+          <li><code>fd</code>: open file descriptors. Every socket and log file appears here.</li>
+          <li><code>cmdline</code>: the exact command, separated by null bytes.</li>
+          <li><code>environ</code>: environment variables. Root can read any process; a normal user only their own.</li>
+        </ul>
+        <p>When a service fails with “file not found,” check <code>cwd</code>. The service may start in a different directory than your shell.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="process-tree" role="img" aria-label="Process tree showing systemd as PID 1, sshd, a bash shell, a node app, a worker child, and a zombie"></div>
+          <noscript><p class="small muted">A shell is a child of sshd. The app is a child of the shell or of systemd. A finished child that is not collected becomes a zombie.</p></noscript>
+          <figcaption>A shell is a child of sshd. The app is a child of the shell or of systemd. A finished child that is not collected becomes a zombie.</figcaption>
+        </figure>
+
+        <h2 id="practice">Small practice</h2>
+        <p>Run these on your server. They only read data.</p>
+        <div class="code-block">
+          <pre><code>ps -o pid,ppid,stat,comm -p $$
+pstree -p | head -20
+ps -ef | awk '$3 == 1 {print $2, $8}' | head</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which process is your parent? Follow the PPID numbers up the tree. You will usually reach <code>sshd</code>, then PID 1.</p>
+        <p><strong>Ask:</strong> which processes have PPID 1? Some are daemons that detached from a terminal. Others were adopted after their parent exited.</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <p>Answer from memory. The feedback explains the answer.</p>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="PID 1 is systemd on Ubuntu. It starts units, supervises services, and adopts processes whose parent exited.">
+          <fieldset>
+            <legend>1. What is the main job of PID 1?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>Run the user’s browser</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>Start services and adopt orphans</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>Store the process table on disk</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>Handle all network packets</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="D means uninterruptible sleep. The process is usually waiting for disk or network I/O. A signal stays pending until the I/O finishes.">
+          <fieldset>
+            <legend>2. A process is in state D. What does that tell you?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>It is a zombie</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>It is paused by Ctrl-Z</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>It is waiting for I/O and cannot be killed yet</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>It is using 100 percent CPU</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="c" data-explanation="Every process has a directory under /proc named by PID. The cwd entry is a symlink to the working directory.">
+          <fieldset>
+            <legend>3. Where can you read the working directory of PID 4242?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>/etc/4242</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>/var/log/4242</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>/proc/4242/cwd</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>/home/4242/cwd</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://man7.org/linux/man-pages/man1/ps.1.html"><code>man 1 ps</code></a> — process selection and output formats.</p>
+          <p><a href="https://man7.org/linux/man-pages/man5/proc.5.html"><code>man 5 proc</code></a> — the files under <code>/proc</code>.</p>
+          <p><a href="https://documentation.ubuntu.com/server/how-to/software/"><code>Ubuntu Server: software</code></a> — service and process basics.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="../day-03.html">← Day 3 overview</a>
+          <a href="0008-signals-and-jobs.html">Lesson 2: Signals and jobs →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>

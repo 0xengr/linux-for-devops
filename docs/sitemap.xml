@@ -17,7 +17,59 @@
     <lastmod>2026-12-13</lastmod>
   </url>
   <url>
+    <loc>https://0xengr.github.io/linux-for-devops/day-03.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/day-04.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/day-05.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/day-06.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/day-07.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
     <loc>https://0xengr.github.io/linux-for-devops/calendar.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/handbook.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-01-lab.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-02-lab.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-03-lab.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-04-lab.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-05-lab.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-06-lab.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/labs/day-07-lab.html</loc>
     <lastmod>2026-12-13</lastmod>
   </url>
   <url>
@@ -45,11 +97,63 @@
     <lastmod>2026-12-13</lastmod>
   </url>
   <url>
-    <loc>https://0xengr.github.io/linux-for-devops/labs/day-01-lab.html</loc>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0007-processes-and-pids.html</loc>
     <lastmod>2026-12-13</lastmod>
   </url>
   <url>
-    <loc>https://0xengr.github.io/linux-for-devops/labs/day-02-lab.html</loc>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0008-signals-and-jobs.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0009-cpu-memory-and-load.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0010-systemd-units.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0011-write-a-service.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0012-logs-and-timers.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0013-ip-routes-and-dns.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0014-ports-and-firewalls.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0015-ssh-keys-and-tunnels.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0016-disks-mounts-and-space.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0017-packages-and-bash.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0018-server-security-basics.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0019-troubleshooting-with-evidence.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0020-deploy-node-with-nginx.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/lessons/0021-production-runbook.html</loc>
     <lastmod>2026-12-13</lastmod>
   </url>
   <url>
@@ -57,15 +161,31 @@
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
-    <loc>https://0xengr.github.io/linux-for-devops/reference/permissions.html</loc>
-    <lastmod>2026-12-13</lastmod>
-  </url>
-  <url>
     <loc>https://0xengr.github.io/linux-for-devops/reference/glossary.html</loc>
     <lastmod>2026-12-13</lastmod>
   </url>
   <url>
-    <loc>https://0xengr.github.io/linux-for-devops/handbook.html</loc>
+    <loc>https://0xengr.github.io/linux-for-devops/reference/networking.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/reference/permissions.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/reference/processes.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/reference/services.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/reference/storage.html</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://0xengr.github.io/linux-for-devops/reference/troubleshooting.html</loc>
     <lastmod>2026-12-13</lastmod>
   </url>
 </urlset>

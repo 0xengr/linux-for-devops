@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Networking quick reference — Linux for DevOps</title>
+  <meta name="description" content="A printable Linux networking reference: ip, routes, DNS, ss, curl, ufw, SSH, and a connection checklist.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Reference</span>
+          <span>/</span>
+          <span>Networking</span>
+        </div>
+        <span class="eyebrow">Reference</span>
+        <h1>Networking quick reference</h1>
+        <p class="lead">Keep this page open while you debug a connection. It covers addresses, DNS, sockets, firewalls, SSH, and the order of checks.</p>
+        <div class="meta-row">
+          <span>Quick lookup</span>
+          <span>Print friendly</span>
+          <span>Day 5</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <h2 id="address">Addresses and routes</h2>
+        <div class="code-block">
+          <pre><code>ip -brief addr
+ip route
+ip route get 1.1.1.1
+hostname -I
+ss -tulpn
+ss -tan state established</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th><th>Look for</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>What addresses do I have?</td><td><code>ip -brief addr</code></td><td>Interface, state, CIDR</td></tr>
+              <tr><td>What is my default gateway?</td><td><code>ip route</code></td><td><code>default via ...</code></td></tr>
+              <tr><td>Which path to a host?</td><td><code>ip route get &lt;ip&gt;</code></td><td>Interface and source</td></tr>
+              <tr><td>What is listening?</td><td><code>ss -tulpn</code></td><td>Local address and process</td></tr>
+              <tr><td>What connections are open?</td><td><code>ss -tan</code></td><td><code>ESTABLISHED</code> rows</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="dns">DNS</h2>
+        <div class="code-block">
+          <pre><code>getent hosts example.com
+dig example.com +short
+dig example.com MX +short
+resolvectl status
+cat /etc/resolv.conf
+grep '^hosts' /etc/nsswitch.conf</code></pre>
+        </div>
+        <p><code>getent</code> uses the system lookup path. <code>dig</code> asks DNS directly. If they disagree, check <code>/etc/hosts</code>, the resolver, and the cache.</p>
+        <h2 id="http">HTTP checks</h2>
+        <div class="code-block">
+          <pre><code>curl -I http://127.0.0.1:8080
+curl -v http://127.0.0.1:8080/ 2>&1 | head
+curl --resolve shop.example.com:8080:127.0.0.1 http://shop.example.com:8080/
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
+curl -sS --max-time 3 http://&lt;public-ip&gt;/</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Symptom</th><th>Likely layer</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Could not resolve host</td><td>DNS</td></tr>
+              <tr><td>Connection refused</td><td>No listener, or wrong port</td></tr>
+              <tr><td>Timeout</td><td>Firewall, security group, or route</td></tr>
+              <tr><td>SSL certificate problem</td><td>TLS or wrong host name</td></tr>
+              <tr><td>404</td><td>Application path</td></tr>
+              <tr><td>502</td><td>Proxy cannot reach upstream</td></tr>
+              <tr><td>504</td><td>Upstream timed out</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="firewall">Firewalls</h2>
+        <div class="code-block">
+          <pre><code>sudo ufw status verbose
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw delete allow 80/tcp
+sudo ufw enable
+sudo ufw disable</code></pre>
+        </div>
+        <p>On AWS, the security group is a second firewall. Both must allow the traffic. Allow SSH before enabling ufw, and keep a second session open.</p>
+        <h2 id="ssh">SSH</h2>
+        <div class="code-block">
+          <pre><code>ssh-keygen -t ed25519 -C "laptop key" -f ~/.ssh/lab_key
+ssh-copy-id -i ~/.ssh/lab_key.pub &lt;user&gt;@&lt;server&gt;
+ssh -i ~/.ssh/lab_key &lt;user&gt;@&lt;server&gt;
+ssh -L 8080:127.0.0.1:3000 &lt;host&gt;
+ssh -J &lt;bastion&gt; &lt;host&gt;
+sudo sshd -t
+sudo systemctl reload ssh</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Setting</th><th>Safe value</th><th>Why</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>PasswordAuthentication</code></td><td><code>no</code></td><td>Keys resist guessing.</td></tr>
+              <tr><td><code>PermitRootLogin</code></td><td><code>no</code></td><td>Use sudo from a named account.</td></tr>
+              <tr><td><code>PubkeyAuthentication</code></td><td><code>yes</code></td><td>Required for key login.</td></tr>
+              <tr><td><code>AllowUsers</code></td><td>Your accounts</td><td>Reduces the attack surface.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="check">Connection checklist</h2>
+        <ol>
+          <li><strong>Name:</strong> does <code>getent hosts</code> return the right address?</li>
+          <li><strong>Route:</strong> does <code>ip route get</code> use the expected interface?</li>
+          <li><strong>Socket:</strong> does <code>ss -tulpn</code> show the port on the right address?</li>
+          <li><strong>Host firewall:</strong> does <code>ufw status</code> allow the source and port?</li>
+          <li><strong>Cloud firewall:</strong> does the security group allow the source and port?</li>
+          <li><strong>App:</strong> does <code>curl</code> from localhost return the expected status?</li>
+          <li><strong>Logs:</strong> what does the app or proxy log say about the request?</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Do not open a port to test it</span>
+          <p>Use a local request, an SSH tunnel, or a rule limited to your IP. “Open it to the world for a minute” is how databases end up on the public internet.</p>
+        </div>
+        <div class="next-links">
+          <a href="../index.html">← Course home</a>
+          <a href="../handbook.html">Handbook →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

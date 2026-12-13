@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services quick reference — Linux for DevOps</title>
+  <meta name="description" content="A printable systemd reference: unit files, systemctl commands, journalctl, timers, and a failed-service checklist.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <span>Reference</span>
+          <span>/</span>
+          <span>Services</span>
+        </div>
+        <span class="eyebrow">Reference</span>
+        <h1>Services quick reference</h1>
+        <p class="lead">Keep this page open while you run an app as a service. It covers unit sections, logs, timers, and the first checks after a failure.</p>
+        <div class="meta-row">
+          <span>Quick lookup</span>
+          <span>Print friendly</span>
+          <span>Day 4</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <h2 id="commands">Service commands</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Question</th><th>Command</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Is it running?</td><td><code>systemctl status &lt;unit&gt; --no-pager</code></td></tr>
+              <tr><td>Is it enabled at boot?</td><td><code>systemctl is-enabled &lt;unit&gt;</code></td></tr>
+              <tr><td>Start now and at boot?</td><td><code>sudo systemctl enable --now &lt;unit&gt;</code></td></tr>
+              <tr><td>Restart after a config change?</td><td><code>sudo systemctl restart &lt;unit&gt;</code></td></tr>
+              <tr><td>Reload without a stop?</td><td><code>sudo systemctl reload &lt;unit&gt;</code></td></tr>
+              <tr><td>Show the unit systemd loaded</td><td><code>systemctl cat &lt;unit&gt;</code></td></tr>
+              <tr><td>Show one property</td><td><code>systemctl show &lt;unit&gt; -p MainPID</code></td></tr>
+              <tr><td>List failed units</td><td><code>systemctl --failed</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="unit">Unit file skeleton</h2>
+        <div class="code-block">
+          <pre><code>[Unit]
+Description=Short name
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/srv/app
+EnvironmentFile=/etc/app.env
+ExecStart=/usr/bin/node /srv/app/server.js
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Key</th><th>Use</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Type=simple</code></td><td>Long-running foreground process.</td></tr>
+              <tr><td><code>Type=oneshot</code></td><td>Task that runs and exits.</td></tr>
+              <tr><td><code>User</code>, <code>Group</code></td><td>Run as a normal service account.</td></tr>
+              <tr><td><code>WorkingDirectory</code></td><td>Absolute starting directory.</td></tr>
+              <tr><td><code>EnvironmentFile</code></td><td>Secrets and settings, mode <code>640</code>.</td></tr>
+              <tr><td><code>ExecStart</code></td><td>Absolute command path.</td></tr>
+              <tr><td><code>Restart=on-failure</code></td><td>Restart after a crash.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="logs">Logs</h2>
+        <div class="code-block">
+          <pre><code>journalctl -u &lt;unit&gt; -n 50 --no-pager
+journalctl -u &lt;unit&gt; -f
+journalctl -u &lt;unit&gt; --since "15 minutes ago"
+journalctl -p err -b --no-pager
+journalctl -k | grep -i oom
+journalctl --disk-usage
+sudo journalctl --vacuum-size=500M</code></pre>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>File</th><th>Content</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>/var/log/syslog</code></td><td>General system log (rsyslog).</td></tr>
+              <tr><td><code>/var/log/auth.log</code></td><td>SSH, sudo, authentication.</td></tr>
+              <tr><td><code>/var/log/nginx/access.log</code></td><td>HTTP requests.</td></tr>
+              <tr><td><code>/var/log/nginx/error.log</code></td><td>Proxy and upstream errors.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h2 id="timers">Timers</h2>
+        <div class="code-block">
+          <pre><code>systemctl list-timers --all
+systemd-analyze calendar "Mon..Fri 02:00"
+sudo systemctl enable --now backup.timer
+journalctl -u backup -n 20 --no-pager</code></pre>
+        </div>
+        <p>A timer needs a matching <code>.service</code> with the same base name. Use <code>OnCalendar=</code> for wall-clock schedules and <code>Persistent=true</code> to catch up after downtime.</p>
+        <h2 id="failed">Failed service checklist</h2>
+        <ol>
+          <li><code>systemctl status &lt;unit&gt;</code> — state and last error.</li>
+          <li><code>journalctl -u &lt;unit&gt; -n 50</code> — the app’s own message.</li>
+          <li><code>systemctl cat &lt;unit&gt;</code> — the file systemd loaded.</li>
+          <li>Is <code>ExecStart</code> an absolute path with the execute bit?</li>
+          <li>Can the service user read the app, directory, and env file?</li>
+          <li>Is the port already in use? Check <code>ss -tulpn</code>.</li>
+          <li>Did you run <code>daemon-reload</code> after editing?</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">Restart loops</span>
+          <p><code>systemctl status</code> shows the restart count. If it climbs, stop the service and read the log. A restart loop hides the first error under many repeats.</p>
+        </div>
+        <div class="next-links">
+          <a href="../index.html">← Course home</a>
+          <a href="../handbook.html">Handbook →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+</body>
+</html>

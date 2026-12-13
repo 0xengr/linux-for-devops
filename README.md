@@ -23,11 +23,11 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 
 1. Filesystem and directory hierarchy. **Live: [Day 1](https://0xengr.github.io/linux-for-devops/day-01.html)**
 2. Users, groups, and permissions. **Live: [Day 2](https://0xengr.github.io/linux-for-devops/day-02.html)**
-3. Processes and resource management.
-4. systemd, services, and logging.
-5. Linux networking and SSH.
-6. Storage, packages, Bash, and security.
-7. Production troubleshooting and the final project.
+3. Processes and resource management. **Live: [Day 3](https://0xengr.github.io/linux-for-devops/day-03.html)**
+4. systemd, services, and logging. **Live: [Day 4](https://0xengr.github.io/linux-for-devops/day-04.html)**
+5. Linux networking and SSH. **Live: [Day 5](https://0xengr.github.io/linux-for-devops/day-05.html)**
+6. Storage, packages, Bash, and security. **Live: [Day 6](https://0xengr.github.io/linux-for-devops/day-06.html)**
+7. Production troubleshooting and the final project. **Live: [Day 7](https://0xengr.github.io/linux-for-devops/day-07.html)**
 
 ## Start here
 
@@ -35,9 +35,10 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 2. Read **Start here** and create one Ubuntu lab server.
 3. Open the **[Day 1 overview](https://0xengr.github.io/linux-for-devops/day-01.html)**.
 4. Read the three lessons. Try the lab before you open the solution.
-5. Continue with the **[Day 2 overview](https://0xengr.github.io/linux-for-devops/day-02.html)** after Day 1.
+5. Continue through the **[course home](https://0xengr.github.io/linux-for-devops/)** day by day, from Day 2 to Day 7.
 6. Use the **[calendar builder](https://0xengr.github.io/linux-for-devops/calendar.html)** to choose your own start date and download a 7-day `.ics` file. It detects the visitor’s timezone automatically.
-7. Ask a question in [GitHub Discussions](https://github.com/0xengr/linux-for-devops/discussions) if you get stuck.
+7. Finish with the **[final project](https://0xengr.github.io/linux-for-devops/labs/day-07-lab.html)**: deploy Node.js with Nginx, then fix five failures.
+8. Ask a question in [GitHub Discussions](https://github.com/0xengr/linux-for-devops/discussions) if you get stuck.
 
 ## Run the book locally
 
@@ -58,6 +59,11 @@ docs/                  GitHub Pages site
   calendar.html        Public 7-day calendar builder
   day-01.html          Day 1 overview
   day-02.html          Day 2 overview
+  day-03.html          Day 3 overview
+  day-04.html          Day 4 overview
+  day-05.html          Day 5 overview
+  day-06.html          Day 6 overview
+  day-07.html          Day 7 overview and final project
   lessons/             Short lessons
   labs/                Terminal labs and challenges
   reference/           Printable cheat sheets and glossary

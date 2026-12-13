@@ -259,6 +259,196 @@
                 <td>Give a user or process only the access needed for its job.</td>
                 <td><code>deploy</code> owns the app, not the server</td>
               </tr>
+              <tr>
+                <td><strong>PID</strong></td>
+                <td>Process ID. The number the kernel uses for one running program.</td>
+                <td><code>ps -p 1 -o comm=</code></td>
+              </tr>
+              <tr>
+                <td><strong>PPID</strong></td>
+                <td>Parent process ID. The process that started this one.</td>
+                <td><code>ps -o pid,ppid -p $$</code></td>
+              </tr>
+              <tr>
+                <td><strong>Signal</strong></td>
+                <td>A short message that asks a process to stop, reload, pause, or continue.</td>
+                <td><code>kill -TERM &lt;pid&gt;</code></td>
+              </tr>
+              <tr>
+                <td><strong>SIGTERM</strong></td>
+                <td>Signal 15. A polite stop request. The process can clean up.</td>
+                <td><code>kill -15 4242</code></td>
+              </tr>
+              <tr>
+                <td><strong>SIGKILL</strong></td>
+                <td>Signal 9. A forced stop. The process cannot catch it or clean up.</td>
+                <td><code>kill -9 4242</code></td>
+              </tr>
+              <tr>
+                <td><strong>Zombie process</strong></td>
+                <td>A finished process whose parent has not collected its exit status.</td>
+                <td>State <code>Z</code> in <code>ps</code></td>
+              </tr>
+              <tr>
+                <td><strong>Load average</strong></td>
+                <td>The average number of processes that want CPU or wait for I/O.</td>
+                <td><code>0.40, 0.55, 0.60</code></td>
+              </tr>
+              <tr>
+                <td><strong>Page cache</strong></td>
+                <td>Spare RAM used to cache file data. The kernel can reclaim it.</td>
+                <td><code>buff/cache</code> in <code>free -h</code></td>
+              </tr>
+              <tr>
+                <td><strong>Swap</strong></td>
+                <td>Disk space used as slow memory when RAM is short.</td>
+                <td><code>Swap:</code> line in <code>free -h</code></td>
+              </tr>
+              <tr>
+                <td><strong>OOM killer</strong></td>
+                <td>The kernel process that ends a program when memory is exhausted.</td>
+                <td><code>journalctl -k | grep -i oom</code></td>
+              </tr>
+              <tr>
+                <td><strong>cgroup</strong></td>
+                <td>A kernel control group that limits or accounts for CPU, memory, and other resources.</td>
+                <td><code>MemoryMax=512M</code></td>
+              </tr>
+              <tr>
+                <td><strong>systemd</strong></td>
+                <td>The init system and service manager on Ubuntu. It is PID 1.</td>
+                <td><code>systemctl status</code></td>
+              </tr>
+              <tr>
+                <td><strong>Unit</strong></td>
+                <td>A file that describes one thing systemd manages, such as a service or timer.</td>
+                <td><code>app.service</code></td>
+              </tr>
+              <tr>
+                <td><strong>Target</strong></td>
+                <td>A group of units that represents a boot stage.</td>
+                <td><code>multi-user.target</code></td>
+              </tr>
+              <tr>
+                <td><strong>Drop-in</strong></td>
+                <td>A small systemd file that adds or changes unit settings without copying the unit.</td>
+                <td><code>app.service.d/override.conf</code></td>
+              </tr>
+              <tr>
+                <td><strong>journald</strong></td>
+                <td>The systemd logging service. It collects kernel and service logs.</td>
+                <td><code>journalctl -u app</code></td>
+              </tr>
+              <tr>
+                <td><strong>Timer</strong></td>
+                <td>A systemd unit that starts another unit on a schedule.</td>
+                <td><code>backup.timer</code> starts <code>backup.service</code></td>
+              </tr>
+              <tr>
+                <td><strong>IP address</strong></td>
+                <td>The address of one network interface.</td>
+                <td><code>172.31.20.15</code></td>
+              </tr>
+              <tr>
+                <td><strong>CIDR</strong></td>
+                <td>A prefix length that says how many bits identify the network.</td>
+                <td><code>172.31.20.15/20</code></td>
+              </tr>
+              <tr>
+                <td><strong>Default gateway</strong></td>
+                <td>The next hop for traffic with no more specific route.</td>
+                <td><code>default via 172.31.16.1</code></td>
+              </tr>
+              <tr>
+                <td><strong>DNS</strong></td>
+                <td>The system that turns a name into an IP address.</td>
+                <td><code>dig example.com</code></td>
+              </tr>
+              <tr>
+                <td><strong>Port</strong></td>
+                <td>A number that selects a network program on one address.</td>
+                <td><code>80</code>, <code>443</code>, <code>3000</code></td>
+              </tr>
+              <tr>
+                <td><strong>Socket</strong></td>
+                <td>An address and port pair used by a network connection.</td>
+                <td><code>127.0.0.1:3000</code></td>
+              </tr>
+              <tr>
+                <td><strong>Listen address</strong></td>
+                <td>The interface a server socket accepts connections on.</td>
+                <td><code>127.0.0.1</code> is local only</td>
+              </tr>
+              <tr>
+                <td><strong>Security group</strong></td>
+                <td>A cloud firewall that filters traffic before it reaches the instance.</td>
+                <td>AWS inbound rule for port 80</td>
+              </tr>
+              <tr>
+                <td><strong>SSH tunnel</strong></td>
+                <td>A forwarded port carried inside an encrypted SSH connection.</td>
+                <td><code>ssh -L 8080:127.0.0.1:3000 host</code></td>
+              </tr>
+              <tr>
+                <td><strong>Host key</strong></td>
+                <td>The key that proves an SSH server is the machine you expect.</td>
+                <td><code>~/.ssh/known_hosts</code></td>
+              </tr>
+              <tr>
+                <td><strong>Block device</strong></td>
+                <td>A device the kernel reads and writes in fixed-size blocks.</td>
+                <td><code>/dev/nvme0n1</code></td>
+              </tr>
+              <tr>
+                <td><strong>Mount point</strong></td>
+                <td>A directory where a filesystem is attached.</td>
+                <td><code>/mnt/data</code></td>
+              </tr>
+              <tr>
+                <td><strong>fstab</strong></td>
+                <td>The file that lists filesystems to mount at boot.</td>
+                <td><code>/etc/fstab</code></td>
+              </tr>
+              <tr>
+                <td><strong>LVM</strong></td>
+                <td>A layer that makes disk space easier to resize and move.</td>
+                <td>A logical volume for <code>/</code></td>
+              </tr>
+              <tr>
+                <td><strong>Package</strong></td>
+                <td>A bundle of files and metadata installed by a package manager.</td>
+                <td><code>apt install nginx</code></td>
+              </tr>
+              <tr>
+                <td><strong>Repository</strong></td>
+                <td>A trusted source of packages and package indexes.</td>
+                <td>Ubuntu main repository</td>
+              </tr>
+              <tr>
+                <td><strong>Reverse proxy</strong></td>
+                <td>A public server that forwards requests to a private app.</td>
+                <td>Nginx to Node on <code>127.0.0.1:3000</code></td>
+              </tr>
+              <tr>
+                <td><strong>Upstream</strong></td>
+                <td>The app server that a proxy forwards requests to.</td>
+                <td><code>proxy_pass http://127.0.0.1:3000</code></td>
+              </tr>
+              <tr>
+                <td><strong>502 Bad Gateway</strong></td>
+                <td>The proxy could not get a valid response from the upstream.</td>
+                <td>Nginx error log</td>
+              </tr>
+              <tr>
+                <td><strong>Runbook</strong></td>
+                <td>A short list of checks and actions for a known failure.</td>
+                <td>A 502 checklist</td>
+              </tr>
+              <tr>
+                <td><strong>Rollback</strong></td>
+                <td>Returning to the last known working version after a failed change.</td>
+                <td>Restore the previous release</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -269,8 +459,8 @@
         </div>
 
         <div class="next-links">
-          <a href="../day-02.html">← Day 2 overview</a>
-          <a href="permissions.html">Permissions reference →</a>
+          <a href="../day-07.html">← Day 7 overview</a>
+          <a href="../handbook.html">Handbook →</a>
         </div>
       </article>
     </div>

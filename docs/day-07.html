@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 7: Troubleshooting and the final project — Linux for DevOps</title>
+  <meta name="description" content="Day 7 of Linux for DevOps: a practical troubleshooting method, deploying Node.js with systemd and Nginx, a runbook, and the final lab.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="start-here.html" class="optional">Start here</a>
+        <a href="handbook.html" class="optional">Handbook</a>
+        <a href="reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="index.html">Home</a>
+          <span>/</span>
+          <span>Day 7</span>
+        </div>
+        <span class="eyebrow">Day 7 of 7</span>
+        <h1>Troubleshooting and the final project</h1>
+        <p class="lead">Put every day together. Deploy a real app behind Nginx, then find and fix five failures with evidence instead of guesses.</p>
+        <div class="meta-row">
+          <span>3 lessons</span>
+          <span>1 final lab</span>
+          <span>4–5 hours</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">By the end of Day 7</span>
+          <ul style="margin-bottom: 0;">
+            <li>You can debug from symptom to cause with evidence.</li>
+            <li>You can deploy a Node.js app with systemd and Nginx.</li>
+            <li>You can fix a 502, a refused port, a bad service, and a permission error.</li>
+            <li>You can write a short runbook for the next incident.</li>
+          </ul>
+        </div>
+
+        <h2 id="lessons">Day 7 lessons</h2>
+        <div class="grid grid-2">
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 1</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Troubleshooting with evidence</h3>
+            <p>Symptom, hypothesis, test, fix. The layer model from DNS to disk, and the questions to ask first.</p>
+            <a class="card-link" href="lessons/0019-troubleshooting-with-evidence.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 2</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Deploy Node.js with systemd and Nginx</h3>
+            <p>A complete deployment: app user, service, reverse proxy, firewall, and a working public URL.</p>
+            <a class="card-link" href="lessons/0020-deploy-node-with-nginx.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card">
+            <div class="day-card-top">
+              <span class="day-num">LESSON 3</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>A production runbook</h3>
+            <p>502, 504, timeouts, disk full, high load, failed units, and the checks to run in order.</p>
+            <a class="card-link" href="lessons/0021-production-runbook.html">Open lesson →</a>
+          </article>
+
+          <article class="card day-card card-accent">
+            <div class="day-card-top">
+              <span class="day-num">FINAL LAB</span>
+              <span class="status status-live">Live</span>
+            </div>
+            <h3>Final project: deploy it, break it, fix it</h3>
+            <p>Deploy the app, then fix five deliberate failures. Each one needs evidence before a change.</p>
+            <a class="card-link" href="labs/day-07-lab.html">Open the final lab →</a>
+          </article>
+        </div>
+
+        <h2 id="order">How to work through Day 7</h2>
+        <ol>
+          <li><strong>Read Lesson 1</strong> and write the six-layer checklist in your own words.</li>
+          <li><strong>Read Lesson 2</strong>, then deploy the app exactly as shown.</li>
+          <li><strong>Read Lesson 3</strong>, then use the runbook during the final lab.</li>
+          <li><strong>Do the final lab.</strong> Do not open a solution before you collect evidence.</li>
+          <li><strong>Show the result.</strong> Open the public URL and explain each layer that made it work.</li>
+        </ol>
+
+        <div class="callout callout-warn">
+          <span class="callout-title">The final lab needs port 80</span>
+          <p>Add an inbound rule for HTTP port <code>80</code> from your IP, or from the world if this is a public demo. Keep SSH limited to your IP. Remove the rule when you finish.</p>
+        </div>
+
+        <div class="callout callout-danger">
+          <span class="callout-title">This is still a lab server</span>
+          <p>Do not put real customer data, real secrets, or a real domain on this instance. Stop or terminate the EC2 instance when you finish the course.</p>
+        </div>
+
+        <h2 id="reference">Day 7 references</h2>
+        <div class="grid grid-3">
+          <div class="card">
+            <h3>Troubleshooting</h3>
+            <p>The layer checklist, status codes, evidence commands, and the deploy recipe.</p>
+            <a class="card-link" href="reference/troubleshooting.html">Open reference →</a>
+          </div>
+          <div class="card">
+            <h3>Glossary</h3>
+            <p>Short definitions for upstream, reverse proxy, 502, runbook, and rollback.</p>
+            <a class="card-link" href="reference/glossary.html">Open glossary →</a>
+          </div>
+          <div class="card">
+            <h3>Handbook</h3>
+            <p>The compact version of Day 7 and the full-course review.</p>
+            <a class="card-link" href="handbook.html">Open handbook →</a>
+          </div>
+        </div>
+
+        <div class="callout callout-ok">
+          <span class="callout-title">Need Day 6 first?</span>
+          <p>Day 7 uses mounts, packages, and the security audit. If those are still new, review Day 6 before the final project.</p>
+          <p><a class="btn btn-small btn-secondary" href="day-06.html">Review Day 6</a></p>
+        </div>
+
+        <div class="next-links">
+          <a href="day-06.html">← Day 6</a>
+          <a href="lessons/0019-troubleshooting-with-evidence.html">Start Lesson 1 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="reference/glossary.html">Glossary</a> · <a href="handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="assets/course.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Write your first service — Linux for DevOps</title>
+  <meta name="description" content="Build a systemd service for a small app: dedicated user, environment file, unit file, restart policy, and hardening.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/course.css">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../index.html" aria-label="Linux for DevOps home">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span class="brand-text">linux <span>/ devops</span></span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="../index.html">Home</a>
+        <a href="../start-here.html" class="optional">Start here</a>
+        <a href="../handbook.html" class="optional">Handbook</a>
+        <a href="../reference/glossary.html" class="optional">Glossary</a>
+        <a href="https://github.com/0xengr/linux-for-devops" class="optional">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>
+          <span class="theme-icon" aria-hidden="true">☾</span>
+          <span data-theme-label>Dark</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <div class="page-header reading">
+        <div class="breadcrumbs">
+          <a href="../index.html">Home</a>
+          <span>/</span>
+          <a href="../day-04.html">Day 4</a>
+          <span>/</span>
+          <span>Lesson 2</span>
+        </div>
+        <span class="eyebrow">Day 4 · Lesson 2</span>
+        <h1>Write your first service</h1>
+        <p class="lead">A real deployment is a unit file, a user, a directory, and a config file. Build the pattern once with a small app and you can reuse it for any language.</p>
+        <div class="meta-row">
+          <span>22 min read</span>
+          <span>30 min practice</span>
+          <span>Beginner</span>
+        </div>
+      </div>
+
+      <article class="lesson-body reading">
+        <div class="callout callout-note">
+          <span class="callout-title">What you will learn</span>
+          <ul style="margin-bottom: 0;">
+            <li>How to run a program as a service under its own user.</li>
+            <li>How to pass configuration through an environment file.</li>
+            <li>How to use restart rules without hiding a real bug.</li>
+          </ul>
+        </div>
+
+        <h2 id="plan">Plan before you write the unit</h2>
+        <p>A good service unit starts with five answers:</p>
+        <ol>
+          <li>Which user runs it? Use a dedicated account, not root.</li>
+          <li>Which directory does it need? Use an absolute path.</li>
+          <li>Which command starts it? Use an absolute path.</li>
+          <li>Which configuration does it read? Use an environment file with tight permissions.</li>
+          <li>What should happen when it exits? Restart only on failure, with a delay.</li>
+        </ol>
+        <p>For this lesson the app is a small shell script. The pattern is the same for Node, Python, or a compiled binary.</p>
+
+        <h2 id="app">Create the app and its user</h2>
+        <div class="code-block">
+          <pre><code>sudo useradd --system --home /srv/lab-app --shell /usr/sbin/nologin labapp
+sudo mkdir -p /srv/lab-app
+sudo chown labapp:labapp /srv/lab-app
+
+sudo tee /srv/lab-app/app.sh > /dev/null <<'EOF'
+#!/bin/sh
+echo "app started at $(date -Is)"
+while true; do
+  echo "tick $(date -Is) greeting=${GREETING:-none}"
+  sleep 10
+done
+EOF
+sudo chmod 755 /srv/lab-app/app.sh
+sudo chown labapp:labapp /srv/lab-app/app.sh</code></pre>
+        </div>
+        <p><code>--system</code> creates a service account. <code>nologin</code> means nobody can log in as this user. The account can still own files and run a process.</p>
+
+        <h2 id="env">Keep configuration out of the unit</h2>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/lab-app.env > /dev/null <<'EOF'
+GREETING=hello-from-env
+EOF
+sudo chown root:labapp /etc/lab-app.env
+sudo chmod 640 /etc/lab-app.env</code></pre>
+        </div>
+        <p>The file is readable by root and the app group only. This is where a database URL or API token belongs. Never put a secret in the unit file, because <code>systemctl cat</code> shows it to anyone who can read units.</p>
+
+        <h2 id="unit">Write the unit</h2>
+        <div class="code-block">
+          <pre><code>sudo tee /etc/systemd/system/lab-app.service > /dev/null <<'EOF'
+[Unit]
+Description=Lab app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=labapp
+Group=labapp
+WorkingDirectory=/srv/lab-app
+EnvironmentFile=/etc/lab-app.env
+ExecStart=/srv/lab-app/app.sh
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now lab-app
+systemctl status lab-app --no-pager</code></pre>
+        </div>
+        <p>Read the status from top to bottom. The first line gives the state. The <code>Loaded:</code> line gives the unit path and whether it is enabled. The <code>Active:</code> line gives the last start time. The bottom lines are recent log entries.</p>
+
+        <h2 id="restart">Restart rules are a trade</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Setting</th><th>Effect</th><th>Risk</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Restart=no</code></td><td>Never restart.</td><td>A crash stays down.</td></tr>
+              <tr><td><code>Restart=on-failure</code></td><td>Restart on non-zero exit or signal.</td><td>A crash loop uses CPU and fills logs.</td></tr>
+              <tr><td><code>Restart=always</code></td><td>Restart even after a clean exit.</td><td>A one-shot task may run forever.</td></tr>
+              <tr><td><code>RestartSec=3</code></td><td>Wait 3 seconds between tries.</td><td>Slower recovery.</td></tr>
+              <tr><td><code>StartLimitBurst=5</code></td><td>Limit tries in an interval.</td><td>systemd gives up after the burst.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A restart is a bandage, not a fix. If a service restarts every minute, find the error in the journal. The restart rule keeps the site up while you look, but it does not remove the cause.</p>
+
+        <h2 id="hardening">A few safe hardening keys</h2>
+        <div class="code-block">
+          <pre><code>[Service]
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/lab-app</code></pre>
+        </div>
+        <p><code>NoNewPrivileges</code> stops the process from gaining extra rights. <code>PrivateTmp</code> gives it a private <code>/tmp</code>. <code>ProtectSystem=strict</code> makes most of the filesystem read-only; then list the paths the app may write in <code>ReadWritePaths</code>.</p>
+        <p>Add these one at a time. A hardening key can break an app that writes to an unexpected place. Read the journal after each change.</p>
+        <figure class="diagram">
+          <div class="mermaid" data-diagram="systemd-model" role="img" aria-label="systemd reading a unit file, starting a process, and writing logs to journald"></div>
+          <noscript><p class="small muted">systemd reads the unit, starts the process as the chosen user, and sends stdout and stderr to the journal. status summarizes all three.</p></noscript>
+          <figcaption>systemd reads the unit, starts the process as the chosen user, and sends stdout and stderr to the journal. status summarizes all three.</figcaption>
+        </figure>
+
+        <h2 id="debug">When the service will not start</h2>
+        <ol>
+          <li><code>systemctl status &lt;unit&gt;</code> — read the first error, not the last line.</li>
+          <li><code>journalctl -u &lt;unit&gt; -n 50 --no-pager</code> — read the app’s own error.</li>
+          <li><code>systemctl cat &lt;unit&gt;</code> — confirm the file systemd actually loaded.</li>
+          <li>Check <code>ExecStart</code>: absolute path, executable bit, correct interpreter.</li>
+          <li>Check the user: can it read the app, the directory, and the env file?</li>
+          <li>Run the command as that user: <code>sudo -u &lt;user&gt; /path/to/app</code>.</li>
+        </ol>
+
+        <h2 id="practice">Small practice</h2>
+        <div class="code-block">
+          <pre><code>systemctl cat lab-app
+systemctl show lab-app -p MainPID -p User -p Restart -p ActiveState
+ps -o pid,user,stat,comm -p "$(systemctl show lab-app -p MainPID --value)"
+journalctl -u lab-app -n 5 --no-pager</code></pre>
+        </div>
+        <p><strong>Ask:</strong> which user owns the service process? Which PID is the main process? How many seconds between log lines?</p>
+
+        <h2 id="quiz">Check yourself</h2>
+        <form class="quiz" data-quiz data-answer="b" data-explanation="Least privilege limits the damage. If the app is exploited, the attacker gets the app user rights, not root.">
+          <fieldset>
+            <legend>1. Why should the service run as its own user?</legend>
+            <label class="quiz-option"><input type="radio" name="q1" value="a"> <span>It makes logs shorter</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="b"> <span>A bug in the app cannot damage the whole system</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="c"> <span>systemd requires it</span></label>
+            <label class="quiz-option"><input type="radio" name="q1" value="d"> <span>It makes the app faster</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="systemd caches unit files. daemon-reload rereads them. Then restart the unit so the new process uses the new config.">
+          <fieldset>
+            <legend>2. You edited the unit file. What must you run before restart?</legend>
+            <label class="quiz-option"><input type="radio" name="q2" value="a"> <span>systemctl reload</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="b"> <span>systemctl daemon-reload</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="c"> <span>systemctl reset-failed</span></label>
+            <label class="quiz-option"><input type="radio" name="q2" value="d"> <span>Nothing</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <form class="quiz" data-quiz data-answer="b" data-explanation="on-failure restarts only when the process fails. A clean exit is left alone, which suits one-shot jobs.">
+          <fieldset>
+            <legend>3. What does Restart=on-failure do?</legend>
+            <label class="quiz-option"><input type="radio" name="q3" value="a"> <span>Restarts after every exit</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="b"> <span>Restarts after a crash or non-zero exit</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="c"> <span>Restarts the whole server</span></label>
+            <label class="quiz-option"><input type="radio" name="q3" value="d"> <span>Disables the service after a crash</span></label>
+          </fieldset>
+          <div class="quiz-actions">
+            <button class="btn btn-small" type="submit">Check answer</button>
+          </div>
+          <p class="quiz-feedback" aria-live="polite"></p>
+        </form>
+
+        <div class="source-list">
+          <p><strong>Primary sources:</strong></p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html"><code>systemd.exec</code></a> — <code>User</code>, <code>WorkingDirectory</code>, and hardening keys.</p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"><code>systemd.service</code></a> — <code>Type</code>, <code>Restart</code>, and start limits.</p>
+          <p><a href="https://www.freedesktop.org/software/systemd/man/latest/systemctl.html"><code>systemctl</code></a> — service commands.</p>
+        </div>
+
+        <div class="teacher-note">
+          <span class="callout-title">Ask your teacher</span>
+          <p>If a command gave you an unexpected result, ask in <a href="https://github.com/0xengr/linux-for-devops/discussions">GitHub Discussions</a>. Copy the command and the output. Remove private keys, passwords, and public IPs.</p>
+        </div>
+
+        <div class="next-links">
+          <a href="0010-systemd-units.html">← Lesson 1: systemd units</a>
+          <a href="0012-logs-and-timers.html">Lesson 3: Logs and timers →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p style="margin: 0;">Linux for DevOps · Published day by day · <span data-year>2026</span></p>
+      <p style="margin: 0;"><a href="https://github.com/0xengr/linux-for-devops">Source</a> · <a href="../reference/glossary.html">Glossary</a> · <a href="../handbook.html">Handbook</a></p>
+    </div>
+  </footer>
+
+  <script src="../assets/course.js" defer></script>
+  <script type="module" src="../assets/diagrams.js"></script>
+</body>
+</html>
