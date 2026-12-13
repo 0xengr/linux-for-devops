@@ -9,6 +9,7 @@ Last updated: 2026-12-13
 - **Day 2:** built and published. Three lessons, one lab, a permissions reference, and four new Mermaid diagrams.
 - **Day 2 learner lab:** waiting for the learner.
 - **Day 3:** not started. Build only after the learner asks.
+- **GitHub Pages:** verified on 2026-12-13. Day 2 page, three lessons, lab, permissions reference, handbook, glossary, and sitemap all return 200. Mermaid renders on the live lesson page with no console errors.
 - **Diagrams:** Day 2 adds identity map, permission bits, permission check flow, and access layers. All re-render for light and dark themes.
 - **Calendar:** now links Day 1 and Day 2. Days 3–7 still link to the course home until published.
 
