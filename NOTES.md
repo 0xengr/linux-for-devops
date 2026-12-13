@@ -38,7 +38,7 @@
 
 ## Public features
 
-- The calendar is a public generator at `docs/calendar.html`. It must not contain one person's fixed dates. Each learner chooses a start date and daily time, then downloads a 7-day `.ics` file.
+- The calendar is a public generator at `docs/calendar.html`. It must not contain one person's fixed dates or a fixed author timezone. Each learner chooses a start date and daily time. The page detects the visitor's browser timezone, writes UTC times in the `.ics`, and each learner downloads their own file.
 
 ## Current build status
 

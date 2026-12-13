@@ -64,7 +64,8 @@
       <article class="lesson-body reading">
         <div class="callout callout-note">
           <span class="callout-title">How it works</span>
-          <p>The file is generated in your browser. Nothing is uploaded. Times use your device timezone, and the file stores them in UTC so your calendar shows the correct local time.</p>
+          <p>The file is generated in your browser. Nothing is uploaded. The page detects your timezone from your browser. It is not fixed to the author’s timezone.</p>
+          <p>The file stores the times in UTC, so a learner in India, the US, or Europe gets the correct local time in their calendar.</p>
         </div>
 
         <div class="card">
@@ -91,7 +92,7 @@
 
             <div class="calendar-actions">
               <button class="btn" type="submit">Download .ics file</button>
-              <span class="small muted">Times use <strong id="timezone">your device timezone</strong>.</span>
+              <span class="small muted">Detected timezone: <strong id="timezone">your device timezone</strong>.</span>
             </div>
             <p id="form-status" class="form-status" aria-live="polite"></p>
           </form>
@@ -100,6 +101,12 @@
         <div class="card" style="margin-top: 20px;">
           <h2 style="margin-top: 0;">Your 7 days</h2>
           <ol id="preview-list" class="preview-list"></ol>
+        </div>
+
+        <div class="callout">
+          <span class="callout-title">Different timezones</span>
+          <p>The timezone above is detected from your browser. It changes automatically for each learner. Someone in India sees <code>Asia/Kolkata</code>, someone in New York sees <code>America/New_York</code>, and someone in Europe sees their own zone.</p>
+          <p>Each learner should download their own file. Do not share one file and expect the same clock time in every country.</p>
         </div>
 
         <h2 id="import">Import into Google Calendar</h2>
