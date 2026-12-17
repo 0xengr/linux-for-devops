@@ -6,6 +6,16 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 
 **Live book:** https://0xengr.github.io/linux-for-devops/
 
+## What is inside
+
+- **21 short lessons** with clear diagrams and plain English.
+- **7 terminal labs** with hidden solutions, checkpoints, and cleanup steps.
+- **8 reference sheets** and a shared glossary.
+- **A compact handbook** for quick review.
+- **A calendar builder** that creates a 7-day `.ics` study plan in your timezone.
+- **A final project:** deploy Node.js with systemd and Nginx, then fix five real failures.
+- **Free and open:** no signup, no videos, and no paid plan.
+
 ## Who this is for
 
 - Backend developers moving toward DevOps.
@@ -21,13 +31,13 @@ This is not a command dictionary. You will learn how Linux works, then use that 
 
 ## The 7 days
 
-1. Filesystem and directory hierarchy. **Live: [Day 1](https://0xengr.github.io/linux-for-devops/day-01.html)**
-2. Users, groups, and permissions. **Live: [Day 2](https://0xengr.github.io/linux-for-devops/day-02.html)**
-3. Processes and resource management. **Live: [Day 3](https://0xengr.github.io/linux-for-devops/day-03.html)**
-4. systemd, services, and logging. **Live: [Day 4](https://0xengr.github.io/linux-for-devops/day-04.html)**
-5. Linux networking and SSH. **Live: [Day 5](https://0xengr.github.io/linux-for-devops/day-05.html)**
-6. Storage, packages, Bash, and security. **Live: [Day 6](https://0xengr.github.io/linux-for-devops/day-06.html)**
-7. Production troubleshooting and the final project. **Live: [Day 7](https://0xengr.github.io/linux-for-devops/day-07.html)**
+1. [Filesystem and directory hierarchy](https://0xengr.github.io/linux-for-devops/day-01.html)
+2. [Users, groups, and permissions](https://0xengr.github.io/linux-for-devops/day-02.html)
+3. [Processes and resource management](https://0xengr.github.io/linux-for-devops/day-03.html)
+4. [systemd, services, and logging](https://0xengr.github.io/linux-for-devops/day-04.html)
+5. [Linux networking and SSH](https://0xengr.github.io/linux-for-devops/day-05.html)
+6. [Storage, packages, Bash, and security](https://0xengr.github.io/linux-for-devops/day-06.html)
+7. [Production troubleshooting and the final project](https://0xengr.github.io/linux-for-devops/day-07.html)
 
 ## Start here
 
@@ -67,18 +77,19 @@ docs/                  GitHub Pages site
   lessons/             Short lessons
   labs/                Terminal labs and challenges
   reference/           Printable cheat sheets and glossary
-  assets/              Shared CSS, JavaScript, and Mermaid diagrams
+  assets/              Shared CSS, JavaScript, Mermaid diagrams, and social card
   handbook.html        Compact handbook
-MISSION.md             Why this course exists
+handbook.md            Markdown source for the handbook
 RESOURCES.md           Trusted sources and communities
-NOTES.md               Teaching notes
-PROGRESS.md            What is built and what is next
-learning-records/      What the learner has demonstrated
 ```
+
+## Feedback and questions
+
+Use [GitHub Discussions](https://github.com/0xengr/linux-for-devops/discussions) for lesson questions, corrections, and lab help. Do not paste private keys, passwords, or real server IP addresses.
 
 ## Publishing
 
-GitHub Pages publishes the `docs/` folder from the `main` branch. There is no GitHub Actions workflow, so the site works with a normal `repo` token.
+GitHub Pages publishes the `docs/` folder from the `main` branch. There is no build step. The site is plain HTML, CSS, and JavaScript.
 
 ## License
 
